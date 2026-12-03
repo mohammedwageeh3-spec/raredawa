@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دواؤك واصلك — اعرف دواءك متوفر فين</title>
+<meta name="description" content="دواؤك واصلك: منصة مجانية تعرفك أماكن توافر أدوية الأورام وأمراض الدم والمناعة والأمراض النادرة في المستشفيات والجهات الحكومية، من غير ما تجمع أي بيانات شخصية عن المرضى.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#15324B; --navy-2:#1E4566; --teal:#16A6A1; --teal-dark:#0E8B87;
+  --bg:#F5F8FA; --card:#FFFFFF; --line:#E2E9EF; --ink:#15324B; --muted:#5C7387;
+  --green:#178A5B; --green-bg:#E7F6EF; --orange:#B26A00; --orange-bg:#FFF3E0;
+  --red:#C0392B; --red-bg:#FDECEA; --gray:#6B7B8A; --gray-bg:#EEF2F5;
+  --radius:18px; --shadow:0 1px 2px rgba(21,50,75,.05), 0 8px 24px rgba(21,50,75,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased;
+  padding-bottom:88px;
+}
+a{color:var(--teal-dark); text-decoration:none}
+h1,h2,h3,h4{margin:0; line-height:1.35; font-weight:700}
+p{margin:0}
+button{font-family:inherit}
+.wrap{max-width:1080px; margin:0 auto; padding:0 16px}
+.hidden{display:none !important}
+
+/* demo bar */
+.demo-bar{background:var(--navy); color:#DCEAF3; font-size:13px; padding:8px 16px; text-align:center}
+.demo-bar b{color:#fff}
+
+/* top bar */
+.topbar{position:sticky; top:0; z-index:40; background:rgba(255,255,255,.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1080px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px}
+.brand{display:flex; align-items:center; gap:10px; min-width:0}
+.brand-mark{width:40px;height:40px;border-radius:12px;background:var(--teal);display:grid;place-items:center;color:#fff;flex:0 0 auto}
+.brand-name{font-weight:800; font-size:18px; line-height:1.2; white-space:nowrap}
+.brand-sub{font-size:11px; color:var(--muted); line-height:1.2}
+.top-actions{margin-inline-start:auto; display:flex; align-items:center; gap:8px}
+.icon-btn{background:var(--card); border:1px solid var(--line); color:var(--navy); border-radius:12px; padding:8px 12px; font-size:14px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px}
+.icon-btn:hover{border-color:#C9D8E3}
+
+/* buttons */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:14px; padding:13px 20px; font-size:16px; font-weight:700; cursor:pointer; transition:.15s}
+.btn-primary{background:var(--teal); color:#fff}
+.btn-primary:hover{background:var(--teal-dark)}
+.btn-navy{background:var(--navy); color:#fff}
+.btn-ghost{background:var(--card); color:var(--navy); border:1px solid var(--line)}
+.btn-ghost:hover{border-color:#C9D8E3}
+.btn-sm{padding:8px 14px; font-size:14px; border-radius:11px}
+.btn-block{width:100%}
+.btn:disabled{opacity:.55; cursor:not-allowed}
+
+/* cards & layout */
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px}
+.card + .card{margin-top:12px}
+.section{margin:26px 0}
+.section-head{display:flex; align-items:baseline; gap:10px; margin-bottom:12px}
+.section-head h2{font-size:19px}
+.section-head .more{margin-inline-start:auto; font-size:14px; font-weight:600}
+.grid{display:grid; gap:12px}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:760px){.grid-3,.grid-2{grid-template-columns:1fr}}
+
+/* hero */
+.hero{background:var(--card); border-bottom:1px solid var(--line); padding:34px 0 26px}
+.hero h1{font-size:clamp(24px,5vw,34px); letter-spacing:-.2px}
+.hero .lead{color:var(--muted); margin-top:10px; font-size:16px; max-width:640px}
+.searchbox{margin-top:22px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:10px; box-shadow:var(--shadow); display:grid; gap:8px; grid-template-columns:1fr 200px auto}
+@media(max-width:760px){.searchbox{grid-template-columns:1fr}}
+.field{position:relative}
+.input,select.input{width:100%; border:1px solid var(--line); background:#fff; border-radius:14px; padding:14px 16px; font-family:inherit; font-size:16px; color:var(--ink); outline:none}
+.input:focus{border-color:var(--teal); box-shadow:0 0 0 3px rgba(22,166,161,.13)}
+select.input{appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235C7387' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>"); background-repeat:no-repeat; background-position:left 16px center; padding-left:40px}
+label.lbl{display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:6px}
+.suggest{position:absolute; z-index:30; inset-inline:0; top:calc(100% + 6px); background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; max-height:320px; overflow-y:auto}
+.suggest button{display:block; width:100%; text-align:start; background:none; border:0; padding:12px 14px; cursor:pointer; font-size:15px; color:var(--ink); border-bottom:1px solid #F1F5F8}
+.suggest button:hover{background:#F7FBFC}
+.suggest .meta{display:block; font-size:12.5px; color:var(--muted)}
+.quick{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px}
+@media(max-width:760px){.quick{grid-template-columns:1fr}}
+.quick a{display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; color:var(--navy); font-weight:600; font-size:15px}
+.quick a .qi{width:34px;height:34px;border-radius:10px;background:var(--gray-bg);display:grid;place-items:center;color:var(--teal-dark);flex:0 0 auto}
+
+/* pills */
+.pill{display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; padding:5px 11px; border-radius:999px; white-space:nowrap}
+.pill.green{background:var(--green-bg); color:var(--green)}
+.pill.green-outline{background:#fff; color:var(--green); border:1px dashed var(--green)}
+.pill.orange{background:var(--orange-bg); color:var(--orange)}
+.pill.red{background:var(--red-bg); color:var(--red)}
+.pill.gray{background:var(--gray-bg); color:var(--gray)}
+.pill.teal{background:#E6F6F5; color:var(--teal-dark)}
+.pill.navy{background:#E8EEF4; color:var(--navy)}
+
+/* result cards */
+.res{display:grid; gap:14px}
+.res-card{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+.res-top{display:flex; gap:12px; align-items:flex-start}
+.res-title{font-size:17px; font-weight:700}
+.res-sub{color:var(--muted); font-size:14px; margin-top:2px}
+.res-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+.res-meta{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; font-size:13px; color:var(--muted)}
+.verified-badge{display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; color:var(--teal-dark); background:#E6F6F5; border-radius:8px; padding:3px 8px}
+
+/* steps */
+.steps{display:flex; align-items:center; gap:8px; margin:0 0 18px; font-size:13px; color:var(--muted); flex-wrap:wrap}
+.step{display:flex; align-items:center; gap:6px}
+.step .n{width:22px;height:22px;border-radius:50%;background:var(--gray-bg);color:var(--muted);display:grid;place-items:center;font-size:12px;font-weight:700}
+.step.on .n{background:var(--teal);color:#fff}
+.step.on{color:var(--navy); font-weight:700}
+
+/* chips */
+.chips{display:flex; gap:8px; flex-wrap:wrap}
+.chip{background:#fff; border:1px solid var(--line); border-radius:999px; padding:9px 15px; font-size:14.5px; font-weight:600; color:var(--navy); cursor:pointer}
+.chip.on{background:var(--navy); border-color:var(--navy); color:#fff}
+
+/* stats */
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.stat b{display:block; font-size:26px; color:var(--navy); line-height:1.2}
+.stat span{font-size:13px; color:var(--muted)}
+
+/* directory */
+.dir-item{display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px; box-shadow:var(--shadow)}
+.dir-icon{width:44px;height:44px;border-radius:12px;background:#E8EEF4;display:grid;place-items:center;color:var(--navy);flex:0 0 auto}
+.dir-item h3{font-size:16px}
+.dir-item .sub{font-size:13.5px; color:var(--muted)}
+
+/* bottom nav */
+.bottomnav{position:fixed; inset-inline:0; bottom:0; z-index:50; background:rgba(255,255,255,.97); backdrop-filter:blur(12px); border-top:1px solid var(--line); display:none; padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.bottomnav a{flex:1; display:grid; justify-items:center; gap:3px; padding:6px 2px; font-size:11.5px; color:var(--muted); font-weight:600; border-radius:12px}
+.bottomnav a.on{color:var(--teal-dark); background:#EDF7F7}
+.bottomnav svg{width:22px;height:22px}
+@media(max-width:860px){.bottomnav{display:flex} body{padding-bottom:84px}}
+
+/* forms */
+.form-row{display:grid; gap:14px}
+.form-row.two{grid-template-columns:1fr 1fr}
+@media(max-width:640px){.form-row.two{grid-template-columns:1fr}}
+textarea.input{min-height:84px; resize:vertical}
+.help{font-size:13px; color:var(--muted); margin-top:6px}
+.err{color:var(--red); font-size:14px; margin-top:8px}
+.ok{color:var(--green); font-size:14px; margin-top:8px}
+
+/* notice */
+.notice{display:flex; gap:10px; align-items:flex-start; background:#F0F7F7; border:1px solid #CFE8E6; border-radius:14px; padding:14px; font-size:14px; color:#20514F}
+.notice.warn{background:#FFF8EC; border-color:#F3DFBC; color:#7A5200}
+
+/* toast */
+#toast{position:fixed; inset-inline:0; bottom:96px; display:flex; justify-content:center; pointer-events:none; z-index:80}
+#toast div{background:var(--navy); color:#fff; padding:12px 18px; border-radius:14px; font-size:14.5px; box-shadow:0 10px 30px rgba(21,50,75,.25); max-width:90vw}
+
+/* table */
+.tbl{width:100%; border-collapse:collapse; font-size:14.5px}
+.tbl th,.tbl td{text-align:start; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top}
+.tbl th{font-size:12.5px; color:var(--muted); font-weight:700}
+.tbl tr:last-child td{border-bottom:0}
+
+/* admin tabs */
+.atabs{display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:16px}
+.atabs button{white-space:nowrap; background:#fff; border:1px solid var(--line); border-radius:999px; padding:9px 15px; font-size:14px; font-weight:600; color:var(--navy); cursor:pointer}
+.atabs button.on{background:var(--navy); border-color:var(--navy); color:#fff}
+
+.loading{display:grid; place-items:center; padding:40px; color:var(--muted); font-size:14px}
+.empty{text-align:center; padding:34px 16px; color:var(--muted)}
+.empty h3{color:var(--navy); font-size:18px; margin-bottom:8px}
+.spin{width:22px;height:22px;border:2.5px solid #DCE7EE;border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer.site{border-top:1px solid var(--line); margin-top:40px; padding:22px 0 30px; color:var(--muted); font-size:13px}
+</style>
+</head>
+<body>
+<div class="demo-bar" id="demoBar">
+  <b>نسخة تجريبية (MVP):</b> الأماكن والأدوية هنا للعرض، وبيانات التوافر تجريبية ومش موثّقة. أي معلومة حقيقية بتحتاج تأكيد من المكان قبل ما تتحرك.
+</div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/></svg>
+      </span>
+      <span>
+        <span class="brand-name">دواؤك واصلك</span>
+        <span class="brand-sub">اعرف دواءك متوفر فين قبل ما تتحرك</span>
+      </span>
+    </a>
+    <div class="top-actions">
+      <a class="icon-btn" href="#/add" id="topAdd">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        أضف معلومة
+      </a>
+      <a class="icon-btn" href="#/login" id="topAccount">دخول</a>
+    </div>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav class="bottomnav" id="bnav">
+  <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>الرئيسية</span></a>
+  <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg><span>الأماكن</span></a>
+  <a href="#/add" data-nav="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>أضف معلومة</span></a>
+  <a href="#/login" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21"/></svg><span>حسابي</span></a>
+</nav>
+
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
+<script>
+/* ============ core ============ */
+const SB_URL = 'https://lboyphmfogwekmpwwhqk.supabase.co';
+const SB_KEY = 'sb_publishable_SF62EahHSbrwf2M-iJSBWQ_EDTp5Ibp';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+const S = {
+  medicines: [], locations: [], latest: [], settings: { confirm: 24, expire: 48 },
+  session: null, profile: null, ready: false, govFilter: 'الإسكندرية'
+};
+
+const GOVS = ['الإسكندرية','القاهرة','الجيزة','القليوبية','الدقهلية','الشرقية','الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','مطروح','شمال سيناء','جنوب سيناء','الوادي الجديد'];
+const TYPES = {
+  oncology_center: 'مركز أورام',
+  university_hospital: 'مستشفى جامعي',
+  government_hospital: 'مستشفى حكومي',
+  health_insurance: 'تأمين صحي',
+  state_treatment: 'علاج على نفقة الدولة',
+  charity: 'جمعية / جهة أخرى',
+  pharmacy: 'صيدلية',
+  other: 'جهة أخرى'
+};
+const AUTH_TYPES = [
+  { k: 'all', label: 'كل الجهات' },
+  { k: 'health_insurance', label: 'التأمين الصحي' },
+  { k: 'state_treatment', label: 'العلاج على نفقة الدولة' },
+  { k: 'university_hospital', label: 'المستشفيات الجامعية' },
+  { k: 'government_hospital', label: 'المستشفيات الحكومية' },
+  { k: 'oncology_center', label: 'مراكز الأورام' },
+  { k: 'charity', label: 'الجمعيات وجهات أخرى' }
+];
+const ROLES = [
+  { k: 'patient', label: 'مريض / من أهل المريض' },
+  { k: 'pharmacist', label: 'صيدلي' },
+  { k: 'rep', label: 'مندوب شركة أدوية' },
+  { k: 'other', label: 'حاجة تانية' }
+];
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const qs = (obj) => Object.entries(obj).filter(([, v]) => v != null && v !== '').map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+
+function toast(msg) {
+  const box = $('#toast');
+  box.innerHTML = '<div>' + esc(msg) + '</div>';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { box.innerHTML = ''; }, 3600);
+}
+function hoursSince(iso) { return (Date.now() - new Date(iso).getTime()) / 36e5; }
+function timeAgo(iso) {
+  const h = hoursSince(iso);
+  if (h < 1) { const m = Math.max(1, Math.round(h * 60)); return 'من ' + m + ' دقيقة'; }
+  if (h < 24) return 'من ' + Math.round(h) + ' ساعة';
+  const d = Math.round(h / 24);
+  if (d === 1) return 'من يوم';
+  if (d === 2) return 'من يومين';
+  if (d < 11) return 'من ' + d + ' أيام';
+  return 'من ' + d + ' يوم';
+}
+function dateFmt(iso) {
+  const d = new Date(iso);
+  const dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0');
+  let h = d.getHours(); const ampm = h < 12 ? 'ص' : 'م'; h = h % 12 || 12;
+  return dd + '/' + mm + ' - ' + h + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + ampm;
+}
+
+/* latest update lookup */
+function latestFor(medId, locId) {
+  return S.latest.find(u => u.medicine_id === medId && u.location_id === locId) || null;
+}
+function statusOf(u) {
+  if (!u) return { key: 'none', label: 'مفيش بلاغ', cls: 'gray', rank: 4 };
+  if (u.status === 'out') return { key: 'out', label: 'غير متوفر حالياً', cls: 'red', rank: 5 };
+  const h = hoursSince(u.created_at);
+  if (h <= S.settings.confirm) {
+    return u.verification_status === 'verified'
+      ? { key: 'avail', label: 'متوفر حسب آخر تحديث', cls: 'green', rank: 0 }
+      : { key: 'avail-unv', label: 'متوفر حسب بلاغ غير موثّق', cls: 'green-outline', rank: 1 };
+  }
+  if (h <= S.settings.expire) return { key: 'confirm', label: 'يحتاج تأكيد', cls: 'orange', rank: 2 };
+  return { key: 'expired', label: 'انتهى التحديث', cls: 'gray', rank: 3 };
+}
+function medName(m) { return m ? m.brand_name + (m.strength ? ' ' + m.strength : '') : ''; }
+function locName(l) { return l ? l.official_name : ''; }
+function medById(id) { return S.medicines.find(m => m.id === id); }
+function locById(id) { return S.locations.find(l => l.id === id); }
+
+/* ============ data ============ */
+async function loadCore() {
+  const [m, l, u, st] = await Promise.all([
+    sb.from('medicines').select('*').eq('is_active', true).order('brand_name'),
+    sb.from('locations').select('*').order('official_name'),
+    sb.from('availability_latest').select('*').order('created_at', { ascending: false }),
+    sb.from('settings').select('*')
+  ]);
+  S.medicines = m.data || [];
+  S.locations = l.data || [];
+  S.latest = u.data || [];
+  if (st.data) st.data.forEach(r => {
+    if (r.key === 'confirm_hours') S.settings.confirm = Number(r.value) || 24;
+    if (r.key === 'expire_hours') S.settings.expire = Number(r.value) || 48;
+  });
+  S.ready = true;
+}
+async function loadSession() {
+  const { data } = await sb.auth.getSession();
+  S.session = data.session || null;
+  if (S.session) {
+    const { data: p } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle();
+    S.profile = p || null;
+  } else { S.profile = null; }
+  paintAccount();
+}
+function paintAccount() {
+  const el = $('#topAccount');
+  if (S.profile && S.profile.role === 'admin') { el.textContent = 'لوحة الأدمن'; el.href = '#/admin'; }
+  else if (S.session) { el.textContent = 'حسابي'; el.href = '#/dashboard'; }
+  else { el.textContent = 'دخول'; el.href = '#/login'; }
+  $$('#bnav a').forEach(a => { if (a.dataset.nav === 'account') a.href = S.session ? (S.profile && S.profile.role === 'admin' ? '#/admin' : '#/dashboard') : '#/login'; });
+}
+
+/* ============ router ============ */
+function route() {
+  const raw = location.hash.replace(/^#\/?/, '');
+  const [pathPart, queryPart] = raw.split('?');
+  const seg = pathPart.split('/').filter(Boolean);
+  const q = {};
+  (queryPart || '').split('&').filter(Boolean).forEach(kv => { const [k, v] = kv.split('='); q[k] = decodeURIComponent(v || ''); });
+  const view = $('#view');
+  window.scrollTo(0, 0);
+  $$('#bnav a').forEach(a => a.classList.remove('on'));
+  const mark = n => { const a = $('#bnav a[data-nav="' + n + '"]'); if (a) a.classList.add('on'); };
+  if (!seg.length) { mark('home'); return viewHome(view); }
+  if (seg[0] === 'search') { mark('home'); return viewSearch(view, q); }
+  if (seg[0] === 'results') { mark('home'); return viewResults(view, q); }
+  if (seg[0] === 'locations') { mark('locations'); return viewDirectory(view, q); }
+  if (seg[0] === 'location' && seg[1]) { mark('locations'); return viewLocation(view, seg[1]); }
+  if (seg[0] === 'add') { mark('add'); return viewAdd(view, q); }
+  if (seg[0] === 'suggest') { mark('add'); return viewSuggest(view, q); }
+  if (seg[0] === 'login') { mark('account'); return viewLogin(view, q); }
+  if (seg[0] === 'dashboard') { mark('account'); return viewDashboard(view); }
+  if (seg[0] === 'admin') { mark('account'); return viewAdmin(view, q); }
+  if (seg[0] === 'privacy') { return viewPrivacy(view); }
+  if (seg[0] === 'about') { return viewAbout(view); }
+  view.innerHTML = '<div class="wrap"><div class="empty"><h3>الصفحة مش موجودة</h3><a class="btn btn-ghost" href="#/">الرئيسية</a></div></div>';
+}
+window.addEventListener('hashchange', route);
+
+function loadingHTML(txt) { return '<div class="wrap"><div class="loading"><div><div class="spin"></div>' + esc(txt || 'لحظة...') + '</div></div></div>'; }
+function footerHTML() {
+  return '<footer class="site"><div class="wrap">' +
+    '<p><b>دواؤك واصلك</b> — منصة مجانية للتعريف بأماكن توافر الأدوية المتخصصة. المنصة مش بديل عن الطبيب أو الصيدلي، ومفيش فيها تشخيص أو توصية بدواء بديل.</p>' +
+    '<p style="margin-top:8px">مفيش جمع لأي بيانات شخصية عن المرضى: لا اسم، ولا رقم قومي، ولا تشخيص، ولا تليفون، ولا صورة روشتة.</p>' +
+    '<p style="margin-top:8px"><a href="#/privacy">سياسة الخصوصية</a> · <a href="#/about">عن المنصة</a> · <a href="#/suggest">اقترح مكان جديد</a></p>' +
+    '</div></footer>';
+}
+
+/* ============ home ============ */
+function heroHTML() {
+  const govOpts = GOVS.map(g => '<option value="' + g + '"' + (g === S.govFilter ? ' selected' : '') + '>' + g + '</option>').join('');
+  return `
+  <section class="hero">
+    <div class="wrap">
+      <h1>دور على علاجك واعرف متوفر فين قبل ما تتحرك</h1>
+      <p class="lead">ابحث عن الدواء واعرف أماكن توافره وآخر تحديث لحالته.</p>
+      <div class="searchbox">
+        <div class="field">
+          <input class="input" id="homeQ" placeholder="اسم الدواء أو المادة الفعالة… مثال: Glivec أو إيماتينيب" autocomplete="off">
+          <div class="suggest hidden" id="homeSug"></div>
+        </div>
+        <select class="input" id="homeGov" aria-label="المحافظة">${govOpts}</select>
+        <button class="btn btn-primary" id="homeBtn">ابحث عن الدواء</button>
+      </div>
+      <div class="quick">
+        <a href="#/search"><span class="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span> البحث عن دواء</a>
+        <a href="#/locations"><span class="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></span> الجهات الحكومية</a>
+        <a href="#/suggest"><span class="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span> الإبلاغ عن مكان جديد</a>
+      </div>
+    </div>
+  </section>`;
+}
+function homeBodyHTML() {
+  const govLocs = S.locations.filter(l => l.governorate === S.govFilter).slice(0, 4);
+  const locCards = govLocs.map(l => `
+    <a class="dir-item" href="#/location/${l.id}" style="color:inherit">
+      <span class="dir-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></span>
+      <span><h3>${esc(l.official_name)}</h3><span class="sub">${esc(TYPES[l.location_type] || 'جهة')} · ${esc(l.area || l.city || l.governorate)}</span></span>
+    </a>`).join('');
+  return `
+  <div class="wrap">
+    <div class="section">
+      <div class="notice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>
+        <div>المعلومات هنا مبنية على آخر تحديث وصلنا، وممكن تتغير في أي وقت. <b>أكّد مع المكان نفسه قبل ما تسافر.</b> لو الدواء مش متوفر في المكان اللي اخترته، بنوريك أماكن تانية لنفس الدواء ونفس التركيز — مش دواء بديل.</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-3">
+        <div class="stat"><b>${S.medicines.length}</b><span>دواء في الدليل</span></div>
+        <div class="stat"><b>${S.locations.length}</b><span>مكان و جهة صرف</span></div>
+        <div class="stat"><b>${S.latest.length}</b><span>تحديث توافر</span></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>إزاي بتشتغل؟</h2></div>
+      <div class="grid grid-3">
+        <div class="card"><span class="pill teal">١</span><h3 style="margin-top:10px;font-size:17px">اختار الدواء</h3><p style="color:var(--muted);font-size:14.5px;margin-top:6px">اكتب الاسم التجاري أو المادة الفعالة، واختار التركيز.</p></div>
+        <div class="card"><span class="pill teal">٢</span><h3 style="margin-top:10px;font-size:17px">اختار الجهة</h3><p style="color:var(--muted);font-size:14.5px;margin-top:6px">التأمين الصحي، نفقة الدولة، المستشفيات الجامعية أو الحكومية.</p></div>
+        <div class="card"><span class="pill teal">٣</span><h3 style="margin-top:10px;font-size:17px">شوف آخر تحديث</h3><p style="color:var(--muted);font-size:14.5px;margin-top:6px">حالة التوافر وتاريخ آخر تحديث، وأماكن تانية لو مش متوفر.</p></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>أماكن في ${esc(S.govFilter)}</h2><a class="more" href="#/locations">كل الأماكن</a></div>
+      <div class="grid grid-2">${locCards || '<div class="card empty">مفيش أماكن مسجلة في المحافظة دي لسه.</div>'}</div>
+    </div>
+    <div class="section">
+      <div class="notice warn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-top:2px"><path d="M12 9v4M12 17v.01"/><path d="M10.3 3.9 2.5 18a1.8 1.8 0 0 0 1.6 2.7h15.8A1.8 1.8 0 0 0 21.5 18L13.7 3.9a1.9 1.9 0 0 0-3.4 0z"/></svg>
+        <div>المنصة مش بتقدم توصيات دوائية. أي تغيير في الدواء أو البديل لازم يكون بقرار من الطبيب المعالج.</div>
+      </div>
+    </div>
+  </div>`;
+}
+function viewHome(view) {
+  view.innerHTML = heroHTML() + homeBodyHTML() + footerHTML();
+  const input = $('#homeQ'), sug = $('#homeSug');
+  const renderSug = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { sug.classList.add('hidden'); sug.innerHTML = ''; return; }
+    const hits = S.medicines.filter(m => m.brand_name.toLowerCase().includes(q) || m.generic_name.includes(input.value.trim())).slice(0, 6);
+    if (!hits.length) { sug.innerHTML = '<button type="button" data-go="search">مفيش دواء بالاسم ده — دور في كل الأدوية</button>'; sug.classList.remove('hidden'); return; }
+    sug.innerHTML = hits.map(m => `<button type="button" data-med="${m.id}"><b>${esc(m.brand_name)} ${esc(m.strength || '')}</b><span class="meta">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</span></button>`).join('');
+    sug.classList.remove('hidden');
+  };
+  input.addEventListener('input', renderSug);
+  input.addEventListener('focus', renderSug);
+  sug.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.med) location.hash = '#/search?med=' + b.dataset.med;
+    else location.hash = '#/search?q=' + encodeURIComponent(input.value.trim());
+  });
+  const go = () => {
+    const q = input.value.trim();
+    if (q) location.hash = '#/search?q=' + encodeURIComponent(q);
+    else location.hash = '#/search';
+  };
+  $('#homeBtn').addEventListener('click', go);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  $('#homeGov').addEventListener('change', e => { S.govFilter = e.target.value; });
+}
+
+/* ============ search (steps 1 & 2) ============ */
+function stepsHTML(active) {
+  return `<div class="steps">
+    <div class="step ${active === 1 ? 'on' : ''}"><span class="n">1</span> اختار الدواء</div>
+    <div class="step ${active === 2 ? 'on' : ''}"><span class="n">2</span> اختار الجهة</div>
+    <div class="step ${active === 3 ? 'on' : ''}"><span class="n">3</span> النتائج</div>
+  </div>`;
+}
+function viewSearch(view, q) {
+  if (q.med) return step2(view, q.med);
+  const term = (q.q || '').trim();
+  const list = S.medicines.filter(m => !term || m.brand_name.toLowerCase().includes(term.toLowerCase()) || m.generic_name.includes(term));
+  view.innerHTML = `<div class="wrap" style="padding-top:22px">
+    ${stepsHTML(1)}
+    <h1 style="font-size:24px">ابحث عن الدواء</h1>
+    <p style="color:var(--muted);margin-top:6px">اكتب الاسم التجاري أو المادة الفعالة.</p>
+    <div class="field" style="margin-top:16px">
+      <input class="input" id="sq" value="${esc(term)}" placeholder="اسم الدواء أو المادة الفعالة" autocomplete="off">
+    </div>
+    <div id="slist" style="margin-top:16px" class="grid"></div>
+    <div class="section"><div class="notice">مش لاقي الدواء؟ <a href="#/suggest">قولنا اسمه</a> وهنضيفه للدليل.</div></div>
+  </div>${footerHTML()}`;
+  const draw = () => {
+    const t = $('#sq').value.trim();
+    const rows = S.medicines.filter(m => !t || m.brand_name.toLowerCase().includes(t.toLowerCase()) || m.generic_name.includes(t));
+    $('#slist').innerHTML = rows.length ? rows.map(m => `
+      <a class="res-card" href="#/search?med=${m.id}" style="color:inherit;display:block">
+        <div class="res-top">
+          <div style="flex:1">
+            <div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div>
+            <div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</div>
+          </div>
+          <span class="pill navy">${esc(m.strength || '—')}</span>
+        </div>
+      </a>`).join('') : '<div class="card empty"><h3>مفيش دواء بالاسم ده</h3><p>جرّب اسم تجاري أو المادة الفعالة.</p></div>';
+  };
+  draw();
+  $('#sq').addEventListener('input', draw);
+}
+function step2(view, medId) {
+  const m = medById(medId);
+  if (!m) { location.hash = '#/search'; return; }
+  const locs = S.locations.filter(l => l.governorate === S.govFilter);
+  view.innerHTML = `<div class="wrap" style="padding-top:22px">
+    ${stepsHTML(2)}
+    <div class="card" style="display:flex;gap:12px;align-items:center">
+      <div style="flex:1"><div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div><div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</div></div>
+      <a class="btn btn-ghost btn-sm" href="#/search">تغيير</a>
+    </div>
+    <h2 style="font-size:20px;margin-top:22px">اختار الجهة اللي بتتعامل معاها</h2>
+    <div class="chips" id="authChips" style="margin-top:12px">
+      ${AUTH_TYPES.map((a, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-auth="${a.k}">${a.label}</button>`).join('')}
+    </div>
+    <div class="section">
+      <label class="lbl" for="locSel">لو عارف المكان بالتحديد (اختياري)</label>
+      <select class="input" id="locSel">
+        <option value="">كل الأماكن في ${esc(S.govFilter)}</option>
+        ${locs.map(l => `<option value="${l.id}">${esc(l.official_name)} — ${esc(l.area || l.city || '')}</option>`).join('')}
+      </select>
+      <label class="lbl" for="govSel" style="margin-top:14px">المحافظة</label>
+      <select class="input" id="govSel">${GOVS.map(g => `<option ${g === S.govFilter ? 'selected' : ''}>${g}</option>`).join('')}</select>
+    </div>
+    <button class="btn btn-primary btn-block" id="goRes" style="margin-top:6px">اعرض النتائج</button>
+    <div class="section"><div class="notice">لو المكان اللي بتتعامل معاه مش موجود في القائمة، <a href="#/suggest">اقترح إضافته</a>.</div></div>
+  </div>${footerHTML()}`;
+  let auth = 'all';
+  $('#authChips').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('#authChips .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); auth = b.dataset.auth;
+  });
+  $('#govSel').addEventListener('change', e => {
+    S.govFilter = e.target.value;
+    const l2 = S.locations.filter(l => l.governorate === S.govFilter);
+    $('#locSel').innerHTML = `<option value="">كل الأماكن في ${esc(S.govFilter)}</option>` + l2.map(l => `<option value="${l.id}">${esc(l.official_name)} — ${esc(l.area || l.city || '')}</option>`).join('');
+  });
+  $('#goRes').addEventListener('click', () => {
+    location.hash = '#/results?' + qs({ med: medId, auth, loc: $('#locSel').value, gov: $('#govSel').value });
+  });
+}
+
+/* ============ results ============ */
+function viewResults(view, q) {
+  const m = medById(q.med);
+  if (!m) { location.hash = '#/search'; return; }
+  const gov = q.gov || S.govFilter;
+  let locs = S.locations.filter(l => l.governorate === gov);
+  if (q.auth && q.auth !== 'all') locs = locs.filter(l => l.location_type === q.auth);
+  if (q.loc) locs = S.locations.filter(l => l.id === q.loc);
+  const rows = locs.map(l => ({ loc: l, u: latestFor(m.id, l.id) })).map(r => ({ ...r, st: statusOf(r.u) }))
+    .sort((a, b) => a.st.rank - b.st.rank);
+  const avail = rows.filter(r => r.st.rank <= 1);
+  const others = rows.filter(r => r.st.rank > 1);
+  const card = r => `
+    <div class="res-card">
+      <div class="res-top">
+        <div style="flex:1">
+          <div class="res-title">${esc(r.loc.official_name)}</div>
+          <div class="res-sub">${esc(TYPES[r.loc.location_type] || 'جهة')} · ${esc(r.loc.area || r.loc.city || '')} · ${esc(r.loc.governorate)}</div>
+        </div>
+        <span class="pill ${r.st.cls}">${r.st.label}</span>
+      </div>
+      <div class="res-meta">
+        ${r.u ? `<span>آخر تحديث: ${esc(timeAgo(r.u.created_at))} (${esc(dateFmt(r.u.created_at))})</span>` : '<span>مفيش بلاغ توافر مسجل</span>'}
+        ${r.u && r.u.verification_status === 'verified' ? '<span class="verified-badge">✓ موثّق</span>' : ''}
+        ${r.u && r.u.verification_status === 'community' ? '<span class="pill gray">بلاغ غير موثّق</span>' : ''}
+        ${r.u && r.u.source_role ? `<span class="pill navy">${esc((ROLES.find(x => x.k === r.u.source_role) || {}).label || '')}</span>` : ''}
+      </div>
+      <div class="res-actions">
+        <a class="btn btn-ghost btn-sm" href="#/location/${r.loc.id}">عرض تفاصيل المكان</a>
+        <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: m.id, loc: r.loc.id, status: 'out' })}">إبلاغ عن عدم التوفر</a>
+        <a class="btn btn-primary btn-sm" href="#/add?${qs({ med: m.id, loc: r.loc.id, status: 'available' })}">تأكيد التوفر</a>
+      </div>
+    </div>`;
+  view.innerHTML = `<div class="wrap" style="padding-top:22px">
+    ${stepsHTML(3)}
+    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div>
+        <div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')} · ${esc(gov)}${q.auth && q.auth !== 'all' ? ' · ' + esc((AUTH_TYPES.find(a => a.k === q.auth) || {}).label || '') : ''}</div>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="#/search?med=${m.id}">تغيير البحث</a>
+    </div>
+    ${avail.length ? `<div class="section"><div class="section-head"><h2>أماكن فيها الدواء (${avail.length})</h2></div><div class="res">${avail.map(card).join('')}</div></div>` : ''}
+    ${others.length ? `<div class="section"><div class="section-head"><h2>${avail.length ? 'أماكن تانية' : 'نتيجة البحث'} (${others.length})</h2></div><div class="res">${others.map(card).join('')}</div></div>` : ''}
+    ${!rows.length ? `<div class="card empty"><h3>ملقيناش بيانات مؤكدة عن توافر الدواء حالياً.</h3>
+      <p>جرّب محافظة تانية، أو اقترح مكان جديد، أو اطلب مننا نتابع الدواء ده.</p>
+      <div class="res-actions" style="justify-content:center">
+        <a class="btn btn-ghost btn-sm" href="#/results?${qs({ med: m.id, gov: 'القاهرة' })}">بحث في محافظة تانية</a>
+        <a class="btn btn-ghost btn-sm" href="#/suggest?${qs({ med: m.brand_name })}">اقترح مكان</a>
+        <a class="btn btn-primary btn-sm" href="#/add?${qs({ med: m.id })}">أضف معلومة</a>
+      </div></div>` : ''}
+    <div class="section"><div class="notice warn">الحالة مبنية على آخر بلاغ، ومش ضمان لحظي. أكّد بالتليفون أو من المكان نفسه قبل ما تتحرك.</div></div>
+  </div>${footerHTML()}`;
+}
+
+/* ============ directory ============ */
+function viewDirectory(view, q) {
+  const gov = q.gov || S.govFilter;
+  let type = q.type || 'all', term = q.q || '';
+  const draw = () => {
+    let rows = S.locations.filter(l => l.governorate === gov);
+    if (type !== 'all') rows = rows.filter(l => l.location_type === type);
+    if (term) rows = rows.filter(l => l.official_name.includes(term) || (l.area || '').includes(term) || (l.city || '').includes(term));
+    $('#dirList').innerHTML = rows.length ? rows.map(l => {
+      const ups = S.latest.filter(u => u.location_id === l.id);
+      return `<a class="dir-item" href="#/location/${l.id}" style="color:inherit">
+        <span class="dir-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></span>
+        <span style="flex:1">
+          <h3>${esc(l.official_name)}</h3>
+          <span class="sub">${esc(TYPES[l.location_type] || 'جهة')} · ${esc(l.area || l.city || '')} · ${ups.length} دواء مسجل</span>
+        </span>
+        ${l.verification_status === 'verified' ? '<span class="verified-badge">✓ موثّق</span>' : '<span class="pill gray">غير موثّق</span>'}
+      </a>`;
+    }).join('') : '<div class="card empty"><h3>مفيش أماكن مطابقة</h3><p>جرّب محافظة تانية أو <a href="#/suggest">اقترح مكان جديد</a>.</p></div>';
+  };
+  view.innerHTML = `<div class="wrap" style="padding-top:22px">
+    <h1 style="font-size:24px">دليل الجهات وأماكن الصرف</h1>
+    <p style="color:var(--muted);margin-top:6px">مستشفيات حكومية وجامعية، مراكز أورام، تأمين صحي، وجهات أخرى.</p>
+    <div class="card" style="margin-top:16px">
+      <div class="form-row two">
+        <div><label class="lbl">المحافظة</label><select class="input" id="dGov">${GOVS.map(g => `<option ${g === gov ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
+        <div><label class="lbl">بحث بالاسم أو المنطقة</label><input class="input" id="dQ" value="${esc(term)}" placeholder="مثال: الشاطبي"></div>
+      </div>
+      <div class="chips" id="dTypes" style="margin-top:14px">
+        <button class="chip ${type === 'all' ? 'on' : ''}" data-type="all">الكل</button>
+        ${Object.entries(TYPES).map(([k, v]) => `<button class="chip ${type === k ? 'on' : ''}" data-type="${k}">${v}</button>`).join('')}
+      </div>
+    </div>
+    <div class="grid" id="dirList" style="margin-top:16px"></div>
+    <div class="section"><div class="notice">مش لاقي مكان؟ <a href="#/suggest">اقترح إضافته</a> وهنراجعه.</div></div>
+  </div>${footerHTML()}`;
+  draw();
+  $('#dGov').addEventListener('change', e => { location.hash = '#/locations?' + qs({ gov: e.target.value, type, q: term }); });
+  $('#dQ').addEventListener('input', e => { term = e.target.value; draw(); });
+  $('#dTypes').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('#dTypes .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); type = b.dataset.type; draw();
+  });
+}
+
+/* ============ location profile ============ */
+function viewLocation(view, id) {
+  const l = locById(id);
+  if (!l) { view.innerHTML = '<div class="wrap"><div class="empty"><h3>المكان مش موجود</h3><a href="#/locations" class="btn btn-ghost">كل الأماكن</a></div></div>'; return; }
+  const rows = S.latest.filter(u => u.location_id === l.id).map(u => ({ u, st: statusOf(u), m: medById(u.medicine_id) })).filter(r => r.m)
+    .sort((a, b) => a.st.rank - b.st.rank);
+  view.innerHTML = `<div class="wrap" style="padding-top:22px">
+    <a href="#/locations" style="font-size:14px;font-weight:600">→ كل الأماكن</a>
+    <div class="card" style="margin-top:12px">
+      <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <h1 style="font-size:23px">${esc(l.official_name)}</h1>
+          <p style="color:var(--muted);margin-top:6px">${esc(TYPES[l.location_type] || 'جهة')} · ${esc(l.area || l.city || '')} · ${esc(l.governorate)}</p>
+          ${l.address ? `<p style="color:var(--muted);font-size:14px;margin-top:4px">${esc(l.address)}</p>` : ''}
+        </div>
+        ${l.verification_status === 'verified' ? '<span class="verified-badge">✓ بيانات المكان موثّقة</span>' : '<span class="pill gray">بيانات المكان غير موثّقة</span>'}
+      </div>
+      <div class="res-actions">
+        <a class="btn btn-primary btn-sm" href="#/add?loc=${l.id}">أضف معلومة عن المكان ده</a>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>الأدوية المسجلة هنا (${rows.length})</h2></div>
+      <div class="res">
+        ${rows.length ? rows.map(r => `<div class="res-card">
+          <div class="res-top">
+            <div style="flex:1">
+              <div class="res-title">${esc(r.m.brand_name)} ${esc(r.m.strength || '')}</div>
+              <div class="res-sub">${esc(r.m.generic_name)} · ${esc(r.m.dosage_form || '')}</div>
+            </div>
+            <span class="pill ${r.st.cls}">${r.st.label}</span>
+          </div>
+          <div class="res-meta"><span>آخر تحديث: ${esc(timeAgo(r.u.created_at))}</span>${r.u.verification_status === 'verified' ? '<span class="verified-badge">✓ موثّق</span>' : '<span class="pill gray">بلاغ غير موثّق</span>'}</div>
+          <div class="res-actions">
+            <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: r.m.id, loc: l.id, status: 'available' })}">أكّد التوفر</a>
+            <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: r.m.id, loc: l.id, status: 'out' })}">قول إنه خلص</a>
+          </div>
+        </div>`).join('') : '<div class="card empty"><h3>مفيش أدوية مسجلة في المكان ده</h3><p>كن أول واحد يضيف معلومة.</p></div>'}
+      </div>
+    </div>
+  </div>${footerHTML()}`;
+}
+
+/* ============ add availability (public) ============ */
+function viewAdd(view, q) {
+  const preMed = q.med || '', preLoc = q.loc || '', preStatus = q.status || '';
+  const locOpts = GOVS.map(g => {
+    const ls = S.locations.filter(l => l.governorate === g);
+    if (!ls.length) return '';
+    return `<optgroup label="${g}">` + ls.map(l => `<option value="${l.id}" ${preLoc === l.id ? 'selected' : ''}>${esc(l.official_name)}</option>`).join('') + '</optgroup>';
+  }).join('');
+  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:760px">
+    <h1 style="font-size:24px">أضف معلومة عن توافر دواء</h1>
+    <p style="color:var(--muted);margin-top:6px">أي حد يقدر يضيف: مريض، صيدلي، أو مندوب شركة أدوية. المعلومة بتظهر كبلاغ غير موثّق لحد ما نراجعها، والمراجعة بتخليها موثّقة.</p>
+    <div class="card" style="margin-top:16px">
+      <div class="form-row">
+        <div>
+          <label class="lbl">إنت مين؟</label>
+          <div class="chips" id="roleChips">${ROLES.map((r, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-role="${r.k}">${r.label}</button>`).join('')}</div>
+        </div>
+        <div>
+          <label class="lbl">المكان / الجهة</label>
+          <select class="input" id="fLoc"><option value="">اختار المكان</option>${locOpts}</select>
+          <div class="help">المكان مش موجود؟ <a href="#/suggest">اقترح إضافته</a>.</div>
+        </div>
+        <div class="field">
+          <label class="lbl">الدواء</label>
+          <input class="input" id="fMed" placeholder="اسم الدواء أو المادة الفعالة" autocomplete="off" value="">
+          <div class="suggest hidden" id="medSug"></div>
+          <div class="help" id="medPick"></div>
+        </div>
+        <div>
+          <label class="lbl">حالة التوفر</label>
+          <div class="chips" id="statusChips">
+            <button class="chip ${preStatus !== 'out' ? 'on' : ''}" data-st="available">متوفر</button>
+            <button class="chip ${preStatus === 'out' ? 'on' : ''}" data-st="out">خلص / غير متوفر</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl">ملاحظة (اختياري)</label>
+          <textarea class="input" id="fNote" maxlength="200" placeholder="مثال: متبقي علبتين، أو الصرف للمرضى المسجلين فقط"></textarea>
+          <div class="help">متحطش أي بيانات شخصية (اسم، رقم قومي، تليفون، تشخيص).</div>
+        </div>
+      </div>
+      <div class="err hidden" id="fErr"></div>
+      <button class="btn btn-primary btn-block" id="fSubmit" style="margin-top:16px">أرسل المعلومة</button>
+    </div>
+    <div class="section"><div class="notice">إنت بتساعد غيرك تلاقي الدواء. المعلومة هتظهر باسم دورك فقط (مريض / صيدلي / مندوب) من غير أي بيانات شخصية.</div></div>
+  </div>${footerHTML()}`;
+  let role = 'patient', st = preStatus === 'out' ? 'out' : 'available', medId = preMed || null;
+  if (preMed && medById(preMed)) { $('#fMed').value = medById(preMed).brand_name; showPick(); }
+  function showPick() {
+    const m = medById(medId);
+    $('#medPick').innerHTML = m ? `هتضيف: <b>${esc(m.brand_name)} ${esc(m.strength || '')}</b> — ${esc(m.generic_name)}` : '';
+  }
+  const sug = $('#medSug');
+  const renderSug = () => {
+    const t = $('#fMed').value.trim();
+    if (!t) { sug.classList.add('hidden'); return; }
+    const hits = S.medicines.filter(m => m.brand_name.toLowerCase().includes(t.toLowerCase()) || m.generic_name.includes(t)).slice(0, 6);
+    sug.innerHTML = hits.map(m => `<button type="button" data-id="${m.id}"><b>${esc(m.brand_name)} ${esc(m.strength || '')}</b><span class="meta">${esc(m.generic_name)}</span></button>`).join('') || '<button type="button" disabled>مفيش دواء بالاسم ده — <a href="#/suggest">اقترح إضافته</a></button>';
+    sug.classList.remove('hidden');
+  };
+  $('#fMed').addEventListener('input', () => { medId = null; showPick(); renderSug(); });
+  sug.addEventListener('click', e => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    medId = b.dataset.id; $('#fMed').value = medById(medId).brand_name + ' ' + (medById(medId).strength || ''); sug.classList.add('hidden'); showPick();
+  });
+  $('#roleChips').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('#roleChips .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); role = b.dataset.role;
+  });
+  $('#statusChips').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('#statusChips .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); st = b.dataset.st;
+  });
+  $('#fSubmit').addEventListener('click', async () => {
+    const err = $('#fErr'); err.classList.add('hidden');
+    const locId = $('#fLoc').value;
+    if (!locId) { err.textContent = 'اختار المكان الأول.'; err.classList.remove('hidden'); return; }
+    if (!medId) { err.textContent = 'اختار الدواء من القايمة.'; err.classList.remove('hidden'); return; }
+    const btn = $('#fSubmit'); btn.disabled = true; btn.textContent = 'بيتبعت...';
+    const approved = S.profile && S.profile.approval_status === 'approved';
+    const payload = {
+      medicine_id: medId, location_id: locId, status: st, source_role: role,
+      note: $('#fNote').value.trim() || null,
+      verification_status: approved ? 'verified' : 'community',
+      contributor_id: approved ? S.session.user.id : null
+    };
+    const { error } = await sb.from('availability_updates').insert(payload);
+    btn.disabled = false; btn.textContent = 'أرسل المعلومة';
+    if (error) { err.textContent = 'حصل خطأ: ' + error.message; err.classList.remove('hidden'); return; }
+    await loadCore();
+    const m = medById(medId), l = locById(locId);
+    view.innerHTML = `<div class="wrap" style="padding-top:30px;max-width:640px">
+      <div class="card" style="text-align:center">
+        <div style="width:56px;height:56px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center;margin:0 auto 14px">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+        </div>
+        <h1 style="font-size:22px">وصلت المعلومة، شكراً</h1>
+        <p style="color:var(--muted);margin-top:8px">${esc(m.brand_name)} ${esc(m.strength || '')} في ${esc(l.official_name)}: <b>${st === 'available' ? 'متوفر' : 'غير متوفر'}</b>${approved ? '' : ' — وهتظهر كبلاغ غير موثّق لحد المراجعة.'}</p>
+        <div class="res-actions" style="justify-content:center;margin-top:16px">
+          <a class="btn btn-primary btn-sm" href="#/results?${qs({ med: m.id, loc: l.id, gov: l.governorate })}">شوف النتيجة</a>
+          <a class="btn btn-ghost btn-sm" href="#/add">أضف معلومة تانية</a>
+        </div>
+      </div>
+    </div>${footerHTML()}`;
+  });
+}
+
+/* ============ suggest location ============ */
+function viewSuggest(view, q) {
+  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:760px">
+    <h1 style="font-size:24px">اقترح مكان أو دواء جديد</h1>
+    <p style="color:var(--muted);margin-top:6px">لو عارف مكان بيصرف الدواء ومش موجود عندنا، قولنا عليه. الاقتراح بيروح للمراجعة قبل النشر.</p>
+    <div class="card" style="margin-top:16px">
+      <div class="form-row">
+        <div><label class="lbl">اسم المكان</label><input class="input" id="sName" placeholder="مثال: مستشفى أورام المحافظة"></div>
+        <div class="form-row two">
+          <div><label class="lbl">المحافظة</label><select class="input" id="sGov">${GOVS.map(g => `<option>${g}</option>`).join('')}</select></div>
+          <div><label class="lbl">المدينة / المنطقة</label><input class="input" id="sArea" placeholder="مثال: سموحة"></div>
+        </div>
+        <div><label class="lbl">نوع المكان</label><select class="input" id="sType">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div class="form-row two">
+          <div><label class="lbl">اسم الدواء (اختياري)</label><input class="input" id="sMed" value="${esc(q.med || '')}" placeholder="اسم الدواء"></div>
+          <div><label class="lbl">التركيز (اختياري)</label><input class="input" id="sStr" placeholder="مثال: 400 مجم"></div>
+        </div>
+        <div>
+          <label class="lbl">حالة التوفر (اختياري)</label>
+          <select class="input" id="sStatus"><option value="">مش متأكد</option><option value="available">متوفر</option><option value="out">غير متوفر</option></select>
+        </div>
+        <div>
+          <label class="lbl">إنت مين؟</label>
+          <select class="input" id="sRole">${ROLES.map(r => `<option value="${r.k}">${r.label}</option>`).join('')}</select>
+        </div>
+        <div><label class="lbl">ملاحظات (اختياري)</label><textarea class="input" id="sNote" maxlength="200"></textarea><div class="help">من غير بيانات شخصية.</div></div>
+      </div>
+      <div class="err hidden" id="sErr"></div>
+      <button class="btn btn-primary btn-block" id="sSubmit" style="margin-top:16px">أرسل الاقتراح</button>
+    </div>
+  </div>${footerHTML()}`;
+  $('#sSubmit').addEventListener('click', async () => {
+    const err = $('#sErr'); err.classList.add('hidden');
+    const name = $('#sName').value.trim();
+    if (!name) { err.textContent = 'اكتب اسم المكان.'; err.classList.remove('hidden'); return; }
+    const btn = $('#sSubmit'); btn.disabled = true; btn.textContent = 'بيتبعت...';
+    const { error } = await sb.from('location_suggestions').insert({
+      suggested_name: name, governorate: $('#sGov').value, area: $('#sArea').value.trim() || null,
+      city: $('#sArea').value.trim() || null, location_type: $('#sType').value,
+      medicine_name: $('#sMed').value.trim() || null, medicine_strength: $('#sStr').value.trim() || null,
+      reported_status: $('#sStatus').value || null, submitter_role: $('#sRole').value,
+      note: $('#sNote').value.trim() || null
+    });
+    btn.disabled = false; btn.textContent = 'أرسل الاقتراح';
+    if (error) { err.textContent = 'حصل خطأ: ' + error.message; err.classList.remove('hidden'); return; }
+    toast('تم إرسال الاقتراح، شكراً');
+    location.hash = '#/';
+  });
+}
+
+/* ============ login ============ */
+function viewLogin(view, q) {
+  if (S.session && !q.force) { location.hash = (S.profile && S.profile.role === 'admin') ? '#/admin' : '#/dashboard'; return; }
+  view.innerHTML = `<div class="wrap" style="padding-top:26px;max-width:520px">
+    <h1 style="font-size:24px">دخول المساهمين</h1>
+    <p style="color:var(--muted);margin-top:6px">الدخول للمساهمين الموثّقين والأدمن فقط. المرضى مش محتاجين حساب خالص.</p>
+    <div class="card" style="margin-top:16px">
+      <div class="chips" id="ltabs" style="margin-bottom:16px">
+        <button class="chip on" data-t="in">تسجيل دخول</button>
+        <button class="chip" data-t="up">حساب جديد</button>
+      </div>
+      <div class="form-row">
+        <div><label class="lbl">الإيميل</label><input class="input" id="lEmail" type="email" autocomplete="username"></div>
+        <div><label class="lbl">كلمة السر</label><input class="input" id="lPass" type="password" autocomplete="current-password"></div>
+      </div>
+      <div class="err hidden" id="lErr"></div>
+      <button class="btn btn-primary btn-block" id="lBtn" style="margin-top:16px">دخول</button>
+      <div class="help" style="margin-top:10px">الحساب الجديد بيحتاج موافقة الأدمن قبل ما التحديثات بتاعته تتحسب موثّقة.</div>
+    </div>
+  </div>${footerHTML()}`;
+  let mode = 'in';
+  $('#ltabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('#ltabs .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); mode = b.dataset.t;
+    $('#lBtn').textContent = mode === 'in' ? 'دخول' : 'إنشاء حساب';
+  });
+  $('#lBtn').addEventListener('click', async () => {
+    const err = $('#lErr'); err.classList.add('hidden');
+    const email = $('#lEmail').value.trim(), pass = $('#lPass').value;
+    if (!email || pass.length < 6) { err.textContent = 'اكتب إيميل صح وكلمة سر 6 حروف أو أكتر.'; err.classList.remove('hidden'); return; }
+    const btn = $('#lBtn'); btn.disabled = true;
+    if (mode === 'in') {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+      btn.disabled = false;
+      if (error) { err.textContent = 'بيانات الدخول مش صح.'; err.classList.remove('hidden'); return; }
+      await loadSession(); route();
+    } else {
+      const { error } = await sb.auth.signUp({ email, password: pass });
+      btn.disabled = false;
+      if (error) { err.textContent = 'حصل خطأ: ' + error.message; err.classList.remove('hidden'); return; }
+      await loadSession();
+      view.innerHTML = `<div class="wrap" style="padding-top:30px;max-width:560px"><div class="card" style="text-align:center"><h1 style="font-size:21px">اتعمل الحساب</h1><p style="color:var(--muted);margin-top:8px">حسابك مستني موافقة الأدمن. بعد الموافقة هتقدر تحدّث التوافر في المكان اللي تابع ليه.</p><a class="btn btn-primary btn-sm" style="margin-top:16px" href="#/dashboard">حسابي</a></div></div>`;
+    }
+  });
+}
+
+/* ============ contributor dashboard ============ */
+async function viewDashboard(view) {
+  if (!S.session) { location.hash = '#/login'; return; }
+  view.innerHTML = loadingHTML('بنحمّل حسابك...');
+  const { data: p } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle();
+  S.profile = p || null; paintAccount();
+  const loc = p && p.affiliated_location_id ? locById(p.affiliated_location_id) : null;
+  if (p && p.role === 'admin') { location.hash = '#/admin'; return; }
+  if (!p || p.approval_status !== 'approved') {
+    view.innerHTML = `<div class="wrap" style="padding-top:26px;max-width:560px">
+      <div class="card"><h1 style="font-size:21px">حسابك لسه تحت المراجعة</h1>
+      <p style="color:var(--muted);margin-top:8px">${esc(S.session.user.email || '')} — حالة الحساب: <b>${p ? esc(p.approval_status === 'suspended' ? 'موقوف' : 'مستني موافقة') : 'مش مسجل'}</b></p>
+      <p style="color:var(--muted);margin-top:8px">لحد الموافقة، تقدر تضيف معلومات كزائر عادي من صفحة «أضف معلومة».</p>
+      <div class="res-actions"><a class="btn btn-primary btn-sm" href="#/add">أضف معلومة كزائر</a><button class="btn btn-ghost btn-sm" id="lo">تسجيل خروج</button></div></div>
+    </div>`;
+    $('#lo').onclick = async () => { await sb.auth.signOut(); S.session = null; S.profile = null; paintAccount(); location.hash = '#/'; };
+    return;
+  }
+  const { data: mine } = await sb.from('availability_updates').select('*').eq('contributor_id', S.session.user.id).order('created_at', { ascending: false }).limit(30);
+  const locMeds = loc ? S.latest.filter(u => u.location_id === loc.id).map(u => ({ u, m: medById(u.medicine_id), st: statusOf(u) })).filter(r => r.m) : [];
+  view.innerHTML = `<div class="wrap" style="padding-top:22px">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1"><h1 style="font-size:23px">لوحة المساهم</h1><p style="color:var(--muted);margin-top:4px">${esc(S.session.user.email || '')}${loc ? ' · ' + esc(loc.official_name) : ''}</p></div>
+      <a class="btn btn-primary btn-sm" href="#/add?${loc ? 'loc=' + loc.id : ''}">تحديث توافر</a>
+      <button class="btn btn-ghost btn-sm" id="lo">خروج</button>
+    </div>
+    ${loc ? `<div class="section">
+      <div class="section-head"><h2>الأدوية في ${esc(loc.official_name)}</h2></div>
+      <div class="res">${locMeds.length ? locMeds.map(r => `<div class="res-card">
+        <div class="res-top"><div style="flex:1"><div class="res-title">${esc(r.m.brand_name)} ${esc(r.m.strength || '')}</div><div class="res-sub">${esc(r.m.generic_name)}</div></div><span class="pill ${r.st.cls}">${r.st.label}</span></div>
+        <div class="res-meta"><span>آخر تحديث: ${esc(timeAgo(r.u.created_at))}</span></div>
+        <div class="res-actions">
+          <button class="btn btn-ghost btn-sm" data-mark="available" data-med="${r.m.id}">متوفر</button>
+          <button class="btn btn-ghost btn-sm" data-mark="out" data-med="${r.m.id}">خلص</button>
+        </div></div>`).join('') : '<div class="card empty"><h3>مفيش أدوية مسجلة في المكان ده</h3></div>'}</div>
+    </div>` : '<div class="section"><div class="notice warn">حسابك مش مربوط بمكان. كلّم الأدمن يربطه.</div></div>'}
+    <div class="section">
+      <div class="section-head"><h2>آخر تحديثاتك</h2></div>
+      <div class="card"><table class="tbl"><thead><tr><th>الدواء</th><th>الحالة</th><th>الوقت</th></tr></thead><tbody>
+      ${(mine || []).length ? (mine || []).map(u => `<tr><td>${esc((medById(u.medicine_id) || {}).brand_name || '—')}</td><td>${u.status === 'available' ? 'متوفر' : 'غير متوفر'}</td><td>${esc(timeAgo(u.created_at))}</td></tr>`).join('') : '<tr><td colspan="3" style="color:var(--muted)">مفيش تحديثات لسه</td></tr>'}
+      </tbody></table></div>
+    </div>
+  </div>${footerHTML()}`;
+  $('#lo').onclick = async () => { await sb.auth.signOut(); S.session = null; S.profile = null; paintAccount(); location.hash = '#/'; };
+  $$('[data-mark]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const { error } = await sb.from('availability_updates').insert({
+      medicine_id: b.dataset.med, location_id: loc.id, status: b.dataset.mark, source_role: 'pharmacist',
+      verification_status: 'verified', contributor_id: S.session.user.id
+    });
+    if (error) { toast('حصل خطأ: ' + error.message); b.disabled = false; return; }
+    await loadCore(); toast('اتسجل التحديث'); viewDashboard(view);
+  });
+}
+
+/* ============ admin ============ */
+async function viewAdmin(view, q) {
+  if (!S.session) { location.hash = '#/login'; return; }
+  if (!S.profile) { const { data } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle(); S.profile = data; }
+  if (!S.profile || S.profile.role !== 'admin') { view.innerHTML = '<div class="wrap"><div class="empty"><h3>الصفحة دي للأدمن</h3><a class="btn btn-ghost" href="#/">الرئيسية</a></div></div>'; return; }
+  const tab = q.tab || 'overview';
+  const tabs = [['overview', 'نظرة عامة'], ['reports', 'بلاغات تحتاج مراجعة'], ['suggestions', 'أماكن مقترحة'], ['contributors', 'المساهمين'], ['medicines', 'الأدوية'], ['locations', 'الأماكن']];
+  view.innerHTML = `<div class="wrap" style="padding-top:22px">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1"><h1 style="font-size:23px">لوحة الأدمن</h1><p style="color:var(--muted);margin-top:4px">${esc(S.session.user.email || '')}</p></div>
+      <button class="btn btn-ghost btn-sm" id="lo">خروج</button>
+    </div>
+    <div class="atabs">${tabs.map(([k, v]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${v}</button>`).join('')}</div>
+    <div id="adminBody">${loadingHTML()}</div>
+  </div>${footerHTML()}`;
+  $('#lo').onclick = async () => { await sb.auth.signOut(); S.session = null; S.profile = null; paintAccount(); location.hash = '#/'; };
+  $$('.atabs button').forEach(b => b.onclick = () => { location.hash = '#/admin?tab=' + b.dataset.tab; });
+  const body = $('#adminBody');
+  if (tab === 'overview') {
+    const { data: sug } = await sb.from('location_suggestions').select('*').eq('review_status', 'pending');
+    const { data: com } = await sb.from('availability_updates').select('*').eq('verification_status', 'community');
+    const { data: prof } = await sb.from('profiles').select('*');
+    const expired = S.latest.filter(u => u.status === 'available' && hoursSince(u.created_at) > S.settings.expire).length;
+    body.innerHTML = `<div class="grid grid-3">
+      <div class="stat"><b>${S.locations.length}</b><span>مكان مسجل</span></div>
+      <div class="stat"><b>${S.medicines.length}</b><span>دواء في الدليل</span></div>
+      <div class="stat"><b>${S.latest.length}</b><span>تحديث توافر</span></div>
+      <div class="stat"><b>${(com || []).length}</b><span>بلاغ غير موثّق</span></div>
+      <div class="stat"><b>${(sug || []).length}</b><span>مكان مقترح للمراجعة</span></div>
+      <div class="stat"><b>${expired}</b><span>تحديث منتهي</span></div>
+    </div>
+    <div class="section"><div class="notice">مراجعة البلاغات بتخليها «موثّقة» وبتظهر للمرضى بعلامة ✓. رفض البلاغ بيخفيه من النتائج.</div></div>`;
+  }
+  if (tab === 'reports') {
+    const { data } = await sb.from('availability_updates').select('*').eq('verification_status', 'community').order('created_at', { ascending: false }).limit(60);
+    body.innerHTML = `<div class="card"><table class="tbl"><thead><tr><th>الدواء</th><th>المكان</th><th>الحالة</th><th>الدور</th><th>الوقت</th><th></th></tr></thead><tbody>
+      ${(data || []).length ? (data || []).map(u => `<tr>
+        <td>${esc((medById(u.medicine_id) || {}).brand_name || '—')}</td>
+        <td>${esc((locById(u.location_id) || {}).official_name || '—')}</td>
+        <td>${u.status === 'available' ? 'متوفر' : 'غير متوفر'}</td>
+        <td>${esc((ROLES.find(r => r.k === u.source_role) || {}).label || '')}</td>
+        <td>${esc(timeAgo(u.created_at))}</td>
+        <td style="white-space:nowrap"><button class="btn btn-primary btn-sm" data-ver="${u.id}">توثيق</button> <button class="btn btn-ghost btn-sm" data-rej="${u.id}">رفض</button></td>
+      </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted)">مفيش بلاغات مستنية مراجعة</td></tr>'}
+    </tbody></table></div>`;
+    $$('[data-ver]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const { error } = await sb.from('availability_updates').update({ verification_status: 'verified' }).eq('id', b.dataset.ver);
+      if (error) { toast('خطأ: ' + error.message); b.disabled = false; return; }
+      await loadCore(); toast('تم التوثيق'); viewAdmin(view, { tab: 'reports' });
+    });
+    $$('[data-rej]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const { error } = await sb.from('availability_updates').update({ verification_status: 'rejected' }).eq('id', b.dataset.rej);
+      if (error) { toast('خطأ: ' + error.message); b.disabled = false; return; }
+      await loadCore(); toast('تم الرفض'); viewAdmin(view, { tab: 'reports' });
+    });
+  }
+  if (tab === 'suggestions') {
+    const { data } = await sb.from('location_suggestions').select('*').order('created_at', { ascending: false }).limit(60);
+    body.innerHTML = `<div class="card"><table class="tbl"><thead><tr><th>المكان</th><th>المحافظة</th><th>الدواء</th><th>الحالة</th><th>المراجعة</th><th></th></tr></thead><tbody>
+      ${(data || []).length ? (data || []).map(s => `<tr>
+        <td>${esc(s.suggested_name)}<div style="font-size:12px;color:var(--muted)">${esc(TYPES[s.location_type] || '')}</div></td>
+        <td>${esc(s.governorate)}${s.area ? '<div style="font-size:12px;color:var(--muted)">' + esc(s.area) + '</div>' : ''}</td>
+        <td>${esc(s.medicine_name || '—')} ${esc(s.medicine_strength || '')}</td>
+        <td>${esc(s.reported_status === 'available' ? 'متوفر' : s.reported_status === 'out' ? 'غير متوفر' : 'غير متأكد')}</td>
+        <td><span class="pill ${s.review_status === 'approved' ? 'green' : s.review_status === 'rejected' ? 'red' : 'orange'}">${s.review_status === 'approved' ? 'مقبول' : s.review_status === 'rejected' ? 'مرفوض' : 'مستني'}</span></td>
+        <td style="white-space:nowrap">${s.review_status === 'pending' ? `<button class="btn btn-primary btn-sm" data-app="${s.id}">قبول وإضافة</button> <button class="btn btn-ghost btn-sm" data-srej="${s.id}">رفض</button>` : ''}</td>
+      </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted)">مفيش اقتراحات</td></tr>'}
+    </tbody></table></div>`;
+    $$('[data-app]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const s = (data || []).find(x => x.id === b.dataset.app);
+      const { error } = await sb.from('locations').insert({ official_name: s.suggested_name, governorate: s.governorate, city: s.city, area: s.area, location_type: s.location_type || 'other', verification_status: 'verified' });
+      if (error) { toast('خطأ: ' + error.message); b.disabled = false; return; }
+      await sb.from('location_suggestions').update({ review_status: 'approved' }).eq('id', s.id);
+      await loadCore(); toast('اتضاف المكان'); viewAdmin(view, { tab: 'suggestions' });
+    });
+    $$('[data-srej]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      await sb.from('location_suggestions').update({ review_status: 'rejected' }).eq('id', b.dataset.srej);
+      toast('تم الرفض'); viewAdmin(view, { tab: 'suggestions' });
+    });
+  }
+  if (tab === 'contributors') {
+    const { data } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+    body.innerHTML = `<div class="card"><table class="tbl"><thead><tr><th>الإيميل</th><th>الدور</th><th>الحالة</th><th>المكان</th><th></th></tr></thead><tbody>
+      ${(data || []).length ? (data || []).map(p => `<tr>
+        <td>${esc(p.email || '—')}</td><td>${esc(p.role === 'admin' ? 'أدمن' : 'مساهم')}</td>
+        <td><span class="pill ${p.approval_status === 'approved' ? 'green' : p.approval_status === 'suspended' ? 'red' : 'orange'}">${p.approval_status === 'approved' ? 'موثّق' : p.approval_status === 'suspended' ? 'موقوف' : 'مستني'}</span></td>
+        <td>${esc((locById(p.affiliated_location_id) || {}).official_name || '—')}</td>
+        <td style="white-space:nowrap">${p.approval_status !== 'approved' ? `<button class="btn btn-primary btn-sm" data-appr="${p.id}">موافقة</button>` : ''} ${p.approval_status !== 'suspended' && p.role !== 'admin' ? `<button class="btn btn-ghost btn-sm" data-susp="${p.id}">إيقاف</button>` : ''}</td>
+      </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted)">مفيش مساهمين</td></tr>'}
+    </tbody></table></div>`;
+    $$('[data-appr]').forEach(b => b.onclick = async () => { await sb.from('profiles').update({ approval_status: 'approved' }).eq('id', b.dataset.appr); toast('تمت الموافقة'); viewAdmin(view, { tab: 'contributors' }); });
+    $$('[data-susp]').forEach(b => b.onclick = async () => { await sb.from('profiles').update({ approval_status: 'suspended' }).eq('id', b.dataset.susp); toast('تم الإيقاف'); viewAdmin(view, { tab: 'contributors' }); });
+  }
+  if (tab === 'medicines') {
+    body.innerHTML = `<div class="card">
+      <div class="form-row two">
+        <div><label class="lbl">الاسم التجاري</label><input class="input" id="mB" placeholder="مثال: Glivec"></div>
+        <div><label class="lbl">المادة الفعالة</label><input class="input" id="mG" placeholder="مثال: إيماتينيب"></div>
+        <div><label class="lbl">التركيز</label><input class="input" id="mS" placeholder="مثال: 400 مجم"></div>
+        <div><label class="lbl">الشكل الدوائي</label><input class="input" id="mF" placeholder="أقراص / فيال"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="mAdd" style="margin-top:14px">إضافة دواء</button>
+    </div>
+    <div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>الدواء</th><th>المادة الفعالة</th><th>التركيز</th><th>الشكل</th><th></th></tr></thead><tbody>
+      ${S.medicines.map(m => `<tr><td>${esc(m.brand_name)}</td><td>${esc(m.generic_name)}</td><td>${esc(m.strength || '')}</td><td>${esc(m.dosage_form || '')}</td>
+      <td><button class="btn btn-ghost btn-sm" data-off="${m.id}">إخفاء</button></td></tr>`).join('')}
+    </tbody></table></div>`;
+    $('#mAdd').onclick = async () => {
+      const b = $('#mB').value.trim(), g = $('#mG').value.trim();
+      if (!b || !g) { toast('اكتب الاسم التجاري والمادة الفعالة'); return; }
+      const { error } = await sb.from('medicines').insert({ brand_name: b, generic_name: g, strength: $('#mS').value.trim() || null, dosage_form: $('#mF').value.trim() || null });
+      if (error) { toast('خطأ: ' + error.message); return; }
+      await loadCore(); toast('اتضاف الدواء'); viewAdmin(view, { tab: 'medicines' });
+    };
+    $$('[data-off]').forEach(b => b.onclick = async () => { await sb.from('medicines').update({ is_active: false }).eq('id', b.dataset.off); await loadCore(); toast('اتخفى'); viewAdmin(view, { tab: 'medicines' }); });
+  }
+  if (tab === 'locations') {
+    body.innerHTML = `<div class="card">
+      <div class="form-row two">
+        <div><label class="lbl">اسم المكان</label><input class="input" id="lN" placeholder="اسم المستشفى / الجهة"></div>
+        <div><label class="lbl">المحافظة</label><select class="input" id="lG">${GOVS.map(g => `<option>${g}</option>`).join('')}</select></div>
+        <div><label class="lbl">المنطقة</label><input class="input" id="lA" placeholder="مثال: سموحة"></div>
+        <div><label class="lbl">النوع</label><select class="input" id="lT">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="lAdd" style="margin-top:14px">إضافة مكان</button>
+    </div>
+    <div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>المكان</th><th>المحافظة</th><th>النوع</th><th>التوثيق</th><th></th></tr></thead><tbody>
+      ${S.locations.map(l => `<tr><td>${esc(l.official_name)}<div style="font-size:12px;color:var(--muted)">${esc(l.area || '')}</div></td><td>${esc(l.governorate)}</td><td>${esc(TYPES[l.location_type] || '')}</td>
+      <td><span class="pill ${l.verification_status === 'verified' ? 'green' : 'gray'}">${l.verification_status === 'verified' ? 'موثّق' : 'غير موثّق'}</span></td>
+      <td><button class="btn btn-ghost btn-sm" data-vt="${l.id}" data-vs="${l.verification_status}">${l.verification_status === 'verified' ? 'إلغاء التوثيق' : 'توثيق'}</button></td></tr>`).join('')}
+    </tbody></table></div>`;
+    $('#lAdd').onclick = async () => {
+      const n = $('#lN').value.trim(); if (!n) { toast('اكتب اسم المكان'); return; }
+      const { error } = await sb.from('locations').insert({ official_name: n, governorate: $('#lG').value, area: $('#lA').value.trim() || null, city: $('#lA').value.trim() || null, location_type: $('#lT').value, verification_status: 'verified' });
+      if (error) { toast('خطأ: ' + error.message); return; }
+      await loadCore(); toast('اتضاف المكان'); viewAdmin(view, { tab: 'locations' });
+    };
+    $$('[data-vt]').forEach(b => b.onclick = async () => {
+      const next = b.dataset.vs === 'verified' ? 'unverified' : 'verified';
+      await sb.from('locations').update({ verification_status: next }).eq('id', b.dataset.vt);
+      await loadCore(); viewAdmin(view, { tab: 'locations' });
+    });
+  }
+}
+
+/* ============ static pages ============ */
+function viewPrivacy(view) {
+  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:760px">
+    <h1 style="font-size:24px">سياسة الخصوصية</h1>
+    <div class="card" style="margin-top:14px">
+      <p>المنصة دي بتعرض معلومة عن <b>توافر الأدوية في الأماكن</b>، ومش منصة سجلات مرضى.</p>
+      <h3 style="margin-top:14px;font-size:17px">إحنا مش بنجمع:</h3>
+      <ul style="margin:8px 0 0;padding-inline-start:20px;color:var(--muted)">
+        <li>اسم المريض أو رقمه القومي.</li>
+        <li>رقم تليفونه أو بريده.</li>
+        <li>التشخيص أو التاريخ المرضي.</li>
+        <li>صور الروشتات.</li>
+      </ul>
+      <h3 style="margin-top:14px;font-size:17px">اللي بنجمعه:</h3>
+      <p style="color:var(--muted)">اسم المكان، الدواء والتركيز، حالة التوافر، والوقت، والدور اللي اختاره اللي أضاف المعلومة (مريض / صيدلي / مندوب). مفيش أي بيانات شخصية مربوطة بالبلاغ.</p>
+      <h3 style="margin-top:14px;font-size:17px">حسابات المساهمين:</h3>
+      <p style="color:var(--muted)">الصيادلة والمندوبين اللي بيسجلوا حساب بيحتاجوا إيميل وكلمة سر بس، والموافقة بتتم من الأدمن. المرضى مش محتاجين حساب.</p>
+      <p style="margin-top:14px;color:var(--muted);font-size:14px">ملاحظة: المنصة بتتعامل مع بيانات عامة عن الأماكن، وبتلتزم بمبادئ قانون حماية البيانات الشخصية المصري ١٥١ لسنة ٢٠٢٠ بعدم جمع بيانات أكتر من اللازم.</p>
+    </div>
+  </div>${footerHTML()}`;
+}
+function viewAbout(view) {
+  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:760px">
+    <h1 style="font-size:24px">عن دواؤك واصلك</h1>
+    <div class="card" style="margin-top:14px">
+      <p>دواؤك واصلك منصة مجانية بتساعد مرضى الأورام وأمراض الدم والمناعة والأمراض النادرة يعرفوا أماكن توافر أدويتهم في المستشفيات والجهات الحكومية، قبل ما يتحركوا.</p>
+      <p style="margin-top:10px;color:var(--muted)">المعلومة بتيجي من مساهمين: صيادلة، مندوبين، ومرضى. كل بلاغ بيظهر بتاريخه وحالته، والبلاغات غير الموثّقة بتتعلّم بوضوح. المنصة مش بتوصي بدواء بديل ولا بتغيّر روشتة.</p>
+      <p style="margin-top:10px;color:var(--muted)">النسخة الحالية MVP: النطاق الجغرافي إسكندرية، والأدوية المتخصصة، والبيانات تجريبية للعرض.</p>
+      <div class="res-actions" style="margin-top:14px"><a class="btn btn-primary btn-sm" href="#/add">أضف معلومة</a><a class="btn btn-ghost btn-sm" href="#/suggest">اقترح مكان</a></div>
+    </div>
+  </div>${footerHTML()}`;
+}
+
+/* ============ boot ============ */
+(async function boot() {
+  $('#view').innerHTML = loadingHTML('بنحمّل البيانات...');
+  try { await loadCore(); } catch (e) { console.error(e); }
+  try { await loadSession(); } catch (e) { console.error(e); }
+  route();
+  sb.auth.onAuthStateChange(() => { loadSession().then(() => { if (!location.hash) route(); }); });
+})();
+</script>
+</body>
+</html>
