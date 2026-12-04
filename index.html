@@ -353,6 +353,7 @@ function route() {
   if (seg[0] === 'location' && seg[1]) { mark('locations'); return viewLocation(view, seg[1]); }
   if (seg[0] === 'add') { mark('add'); return viewAdd(view, q); }
   if (seg[0] === 'scan') { mark('home'); return viewScan(view, q); }
+  if (seg[0] === 'request') { mark('home'); return viewRequest(view, q); }
   if (seg[0] === 'suggest') { mark('add'); return viewSuggest(view, q); }
   if (seg[0] === 'login') { mark('account'); return viewLogin(view, q); }
   if (seg[0] === 'dashboard') { mark('account'); return viewDashboard(view); }
@@ -960,7 +961,7 @@ async function viewAdmin(view, q) {
   if (!S.profile) { const { data } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle(); S.profile = data; }
   if (!S.profile || S.profile.role !== 'admin') { view.innerHTML = '<div class="wrap"><div class="empty"><h3>الصفحة دي للأدمن</h3><a class="btn btn-ghost" href="#/">الرئيسية</a></div></div>'; return; }
   const tab = q.tab || 'overview';
-  const tabs = [['overview', 'نظرة عامة'], ['reports', 'بلاغات تحتاج مراجعة'], ['suggestions', 'أماكن مقترحة'], ['contributors', 'المساهمين'], ['medicines', 'الأدوية'], ['locations', 'الأماكن']];
+  const tabs = [['overview', 'نظرة عامة'], ['reports', 'بلاغات تحتاج مراجعة'], ['suggestions', 'أماكن مقترحة'], ['contributors', 'المساهمين'], ['medicines', 'الأدوية'], ['photos', 'طلبات الصور'], ['locations', 'الأماكن']];
   view.innerHTML = `<div class="wrap" style="padding-top:22px">
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <div style="flex:1"><h1 style="font-size:23px">لوحة الأدمن</h1><p style="color:var(--muted);margin-top:4px">${esc(S.session.user.email || '')}</p></div>
@@ -976,6 +977,7 @@ async function viewAdmin(view, q) {
     const { data: sug } = await sb.from('location_suggestions').select('*').eq('review_status', 'pending');
     const { data: com } = await sb.from('availability_updates').select('*').eq('verification_status', 'community');
     const { data: prof } = await sb.from('profiles').select('*');
+    const { data: ph } = await sb.from('photo_requests').select('id').eq('status', 'new');
     const expired = S.latest.filter(u => u.status === 'available' && hoursSince(u.created_at) > S.settings.expire).length;
     body.innerHTML = `<div class="grid grid-3">
       <div class="stat"><b>${S.locations.length}</b><span>مكان مسجل</span></div>
@@ -983,6 +985,7 @@ async function viewAdmin(view, q) {
       <div class="stat"><b>${S.latest.length}</b><span>تحديث توافر</span></div>
       <div class="stat"><b>${(com || []).length}</b><span>بلاغ غير موثّق</span></div>
       <div class="stat"><b>${(sug || []).length}</b><span>مكان مقترح للمراجعة</span></div>
+      <div class="stat"><b>${(ph || []).length}</b><span>طلب صورة جديد</span></div>
       <div class="stat"><b>${expired}</b><span>تحديث منتهي</span></div>
     </div>
     <div class="section"><div class="notice">مراجعة البلاغات بتخليها «موثّقة» وبتظهر للمرضى بعلامة ✓. رفض البلاغ بيخفيه من النتائج.</div></div>`;
@@ -1073,6 +1076,46 @@ async function viewAdmin(view, q) {
       await loadCore(); toast('اتضاف الدواء'); viewAdmin(view, { tab: 'medicines' });
     };
     $$('[data-off]').forEach(b => b.onclick = async () => { await sb.from('medicines').update({ is_active: false }).eq('id', b.dataset.off); await loadCore(); toast('اتخفى'); viewAdmin(view, { tab: 'medicines' }); });
+  }
+  if (tab === 'photos') {
+    const { data } = await sb.from('photo_requests').select('*').order('created_at', { ascending: false }).limit(60);
+    const rows = data || [];
+    body.innerHTML = `<div class="card">
+      <p style="color:var(--muted);font-size:14px">كل طلب جايب صورة علبة. اكتب الرد وابعته، والصورة بتتمسح أوتوماتيك بعد الرد. المريض بيشوف الرد بكود الطلب.</p>
+      <table class="tbl" style="margin-top:12px"><thead><tr><th>الكود</th><th>الوقت</th><th>ملاحظة المريض</th><th>الصورة</th><th>الرد</th></tr></thead><tbody>
+      ${rows.length ? rows.map(r => `<tr>
+        <td><b style="letter-spacing:1px">${esc(r.code)}</b><div style="font-size:12px;color:var(--muted)">${r.status === 'answered' ? 'تم الرد' : 'جديد'}</div></td>
+        <td style="white-space:nowrap">${esc(timeAgo(r.created_at))}</td>
+        <td>${esc(r.note || '—')}</td>
+        <td>${r.photo_deleted || !r.photo_path ? '<span class="pill gray">اتمسحت</span>' : `<button class="btn btn-ghost btn-sm" data-photo="${esc(r.photo_path)}">اعرض الصورة</button>`}</td>
+        <td style="min-width:220px">${r.status === 'answered'
+          ? `<div style="font-size:14px;white-space:pre-wrap">${esc(r.reply || '')}</div><div style="font-size:12px;color:var(--muted)">${esc(dateFmt(r.replied_at))}</div>`
+          : `<textarea class="input" id="rep-${r.id}" maxlength="600" placeholder="اكتب الرد للمريض" style="min-height:70px"></textarea><button class="btn btn-primary btn-sm" data-rep="${r.id}" style="margin-top:8px">ابعت الرد وامسح الصورة</button>`}</td>
+      </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted)">مفيش طلبات صور لسه</td></tr>'}
+      </tbody></table></div>`;
+    $$('[data-photo]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const { data: sd, error } = await sb.storage.from('request-photos').createSignedUrl(b.dataset.photo, 300);
+      b.disabled = false;
+      if (error) { toast('مش عارفين نفتح الصورة: ' + error.message); return; }
+      window.open(sd.signedUrl, '_blank');
+    });
+    $$('[data-rep]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.rep;
+      const txt = ($('#rep-' + id).value || '').trim();
+      if (!txt) { toast('اكتب الرد الأول'); return; }
+      b.disabled = true;
+      const row = rows.find(x => x.id === id);
+      const { error } = await sb.from('photo_requests').update({ reply: txt, status: 'answered', replied_at: new Date().toISOString(), photo_deleted: true }).eq('id', id);
+      if (error) { toast('حصل خطأ: ' + error.message); b.disabled = false; return; }
+      let note = 'اتبعث الرد';
+      if (row && row.photo_path) {
+        const del = await sb.storage.from('request-photos').remove([row.photo_path]);
+        if (del.error) note = 'اتبعث الرد بس الصورة مش اتمسحت';
+      }
+      toast(note);
+      viewAdmin(view, { tab: 'photos' });
+    });
   }
   if (tab === 'locations') {
     body.innerHTML = `<div class="card">
@@ -1176,10 +1219,23 @@ function viewScan(view, q) {
       <div class="err hidden" id="scanErr"></div>
     </div>
     <div id="scanRes" class="section"></div>
+    <div class="card" style="margin-top:16px">
+      <h2 style="font-size:18px">مش لاقي الدوا؟ ابعت الصورة للفريق</h2>
+      <p style="color:var(--muted);font-size:14.5px;margin-top:6px">فريق الموقع بيراجع صورة علبة الدوا ويرد عليك بالمتوفر. من غير اسم ولا رقم: الرد بيوصلك بكود طلب.</p>
+      <input type="file" id="reqFile" accept="image/*" capture="environment" style="display:none">
+      <button class="btn btn-ghost btn-block" id="reqPick" style="margin-top:12px">اختار صورة العلبة</button>
+      <div id="reqPrev" class="hidden" style="margin-top:12px;text-align:center"><img id="reqImg" alt="" style="max-width:100%;max-height:220px;border-radius:14px;border:1px solid var(--line)"></div>
+      <label class="lbl" style="margin-top:12px">ملاحظة للفريق (اختياري)</label>
+      <textarea class="input" id="reqNote" maxlength="160" placeholder="مثال: محتاج التركيز 400 مجم"></textarea>
+      <div class="help">صورة العلبة بس. متحطش روشتة أو أي بيانات شخصية.</div>
+      <div class="err hidden" id="reqErr"></div>
+      <button class="btn btn-primary btn-block hidden" id="reqSend" style="margin-top:12px">ابعت الصورة للفريق</button>
+      <div id="reqOut" class="section"></div>
+    </div>
     <div class="section">
       <div class="notice">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-top:2px"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-        <div>الصورة بتتقرا على جهازك ومش بتترفع على السيرفر ومش بتتخزن. سيب أي بيانات شخصية (اسم، رقم، تشخيص) بره الصورة.</div>
+        <div>القراءة بتتم على جهازك: صورة القراءة مش بتترفع ولا بتتخزن. أما لو اخترت تبعت الصورة للفريق، بتروح لفريق المراجعة بس، وبتتمسح أول ما الرد يتبعت. سيب أي بيانات شخصية (اسم، رقم، تشخيص) بره الصورة.</div>
       </div>
     </div>
   </div>${footerHTML()}`;
@@ -1229,6 +1285,112 @@ function viewScan(view, q) {
     }
     runBtn.disabled = false;
   };
+
+  let reqFileSel = null;
+  const rInp = $('#reqFile'), rPrev = $('#reqPrev'), rSend = $('#reqSend'), rErr = $('#reqErr'), rOut = $('#reqOut');
+  $('#reqPick').onclick = () => rInp.click();
+  rInp.onchange = () => {
+    rErr.classList.add('hidden'); rOut.innerHTML = '';
+    reqFileSel = rInp.files && rInp.files[0];
+    if (!reqFileSel) return;
+    if (!/^image\//.test(reqFileSel.type)) { rErr.textContent = 'اختار صورة (JPG أو PNG).'; rErr.classList.remove('hidden'); return; }
+    if (reqFileSel.size > 8 * 1024 * 1024) { rErr.textContent = 'الصورة كبيرة أوي، الحد ٨ ميجا.'; rErr.classList.remove('hidden'); return; }
+    $('#reqImg').src = URL.createObjectURL(reqFileSel);
+    rPrev.classList.remove('hidden'); rSend.classList.remove('hidden');
+  };
+  rSend.onclick = async () => {
+    if (!reqFileSel) return;
+    rErr.classList.add('hidden'); rSend.disabled = true; rSend.textContent = 'بيتبعت...';
+    try {
+      const code = await submitPhotoRequest(reqFileSel, $('#reqNote').value.trim());
+      rOut.innerHTML = `<div class="card" style="text-align:center;border-color:#CFE8E6">
+        <p style="font-size:14px;color:var(--muted)">كود طلبك</p>
+        <div style="font-size:30px;font-weight:800;letter-spacing:3px;color:var(--navy);margin:6px 0">${esc(code)}</div>
+        <p style="font-size:14px;color:var(--muted)">احتفظ بالكود ده. الرد هيوصلك عليه من غير اسم ولا رقم، والصورة بتتمسح بعد الرد.</p>
+        <div class="res-actions" style="justify-content:center;margin-top:12px">
+          <a class="btn btn-primary btn-sm" href="#/request?code=${encodeURIComponent(code)}">افتح طلبي</a>
+          <button class="btn btn-ghost btn-sm" id="reqCopy" data-code="${esc(code)}">انسخ الكود</button>
+        </div></div>`;
+      rPrev.classList.add('hidden'); rSend.classList.add('hidden'); rSend.textContent = 'ابعت الصورة للفريق';
+      $('#reqNote').value = ''; rInp.value = ''; reqFileSel = null;
+      const cp = $('#reqCopy');
+      if (cp) cp.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.code); toast('اتنسخ الكود'); };
+    } catch (e) {
+      rErr.textContent = 'مش عارفين نبعت الصورة: ' + (e && e.message ? e.message : 'حصل خطأ') + '. جرب تاني.';
+      rErr.classList.remove('hidden');
+    }
+    rSend.disabled = false; rSend.textContent = 'ابعت الصورة للفريق';
+  };
+}
+
+/* ============ photo requests ============ */
+function genReqCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += A[Math.floor(Math.random() * A.length)];
+  return out;
+}
+async function submitPhotoRequest(file, note) {
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  let lastErr = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const code = genReqCode();
+    const path = code + '-' + Date.now() + '.' + ext;
+    const up = await sb.storage.from('request-photos').upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) { lastErr = up.error; continue; }
+    const ins = await sb.from('photo_requests').insert({ code, photo_path: path, note: note || null });
+    if (!ins.error) return code;
+    lastErr = ins.error;
+    await sb.storage.from('request-photos').remove([path]);
+  }
+  throw new Error((lastErr && lastErr.message) || 'حصل خطأ');
+}
+async function viewRequest(view, q) {
+  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:560px">
+    <a href="#/scan" style="font-size:14px;font-weight:600">→ البحث بالصورة</a>
+    <h1 style="font-size:24px;margin-top:10px">طلب بالكود</h1>
+    <p style="color:var(--muted);margin-top:6px">اكتب الكود اللي أخدته لما بعتت صورة العلبة.</p>
+    <div class="card" style="margin-top:16px">
+      <label class="lbl">كود الطلب</label>
+      <input class="input" id="reqCode" value="${esc(q.code || '')}" placeholder="مثال: K7P4QM" style="text-transform:uppercase;letter-spacing:2px;font-weight:700">
+      <div class="err hidden" id="reqCodeErr"></div>
+      <button class="btn btn-primary btn-block" id="reqLook" style="margin-top:12px">اعرض طلبي</button>
+    </div>
+    <div id="reqView" class="section"></div>
+  </div>${footerHTML()}`;
+  const show = async () => {
+    const code = $('#reqCode').value.trim().toUpperCase();
+    const err = $('#reqCodeErr'), box = $('#reqView');
+    err.classList.add('hidden'); box.innerHTML = '';
+    if (!code) { err.textContent = 'اكتب الكود الأول.'; err.classList.remove('hidden'); return; }
+    const btn = $('#reqLook'); btn.disabled = true;
+    const { data, error } = await sb.rpc('get_photo_request', { p_code: code });
+    btn.disabled = false;
+    if (error) { err.textContent = 'حصل خطأ: ' + error.message; err.classList.remove('hidden'); return; }
+    const row = (data && data[0]) || null;
+    if (!row) {
+      box.innerHTML = `<div class="card empty"><h3>مفيش طلب بالكود ده</h3><p>اتأكد من الكود، أو ابعت صورة جديدة.</p><a class="btn btn-ghost btn-sm" href="#/scan">ابعت صورة</a></div>`;
+      return;
+    }
+    if (row.status === 'answered') {
+      box.innerHTML = `<div class="card">
+        <span class="pill green">تم الرد</span>
+        <h2 style="font-size:18px;margin-top:10px">رد فريق الموقع</h2>
+        <p style="margin-top:8px;white-space:pre-wrap">${esc(row.reply || '')}</p>
+        <p style="color:var(--muted);font-size:13px;margin-top:10px">اترد في ${esc(dateFmt(row.replied_at))} · الصورة اتمسحت بعد الرد</p>
+        <div class="res-actions" style="margin-top:12px"><a class="btn btn-primary btn-sm" href="#/search">دوّر على الدوا</a></div>
+      </div>`;
+    } else {
+      box.innerHTML = `<div class="card">
+        <span class="pill orange">تحت المراجعة</span>
+        <h2 style="font-size:18px;margin-top:10px">طلبك وصل للفريق</h2>
+        <p style="color:var(--muted);margin-top:8px">هنراجع الصورة ونرد عليك هنا بنفس الكود. افتح الصفحة دي تاني بعد شوية.</p>
+        <p style="color:var(--muted);font-size:13px;margin-top:10px">اتبعت في ${esc(dateFmt(row.created_at))}</p>
+      </div>`;
+    }
+  };
+  $('#reqLook').onclick = show;
+  if (q.code) show();
 }
 
 /* ============ static pages ============ */
@@ -1246,6 +1408,9 @@ function viewPrivacy(view) {
       </ul>
       <h3 style="margin-top:14px;font-size:17px">اللي بنجمعه:</h3>
       <p style="color:var(--muted)">اسم المكان، الدواء والتركيز، حالة التوافر، والوقت، والدور اللي اختاره اللي أضاف المعلومة (مريض / صيدلي / مندوب). مفيش أي بيانات شخصية مربوطة بالبلاغ.</p>
+      <h3 style="margin-top:14px;font-size:17px">صور علب الأدوية (طلبات المراجعة):</h3>
+      <p style="color:var(--muted)">لو اخترت تبعت صورة علبة دوا لفريق المراجعة، الصورة بتترفع على مساحة خاصة ما بيشوفهاش غير فريق المراجعة، ومفيش حد تاني يقدر يفتحها. الرد بيوصلك بكود طلب من غير اسم ولا رقم ولا إيميل. الصورة بتتمسح أول ما الرد يتبعت، والطلب بيفضل محفوظ بالكود والرد بس.</p>
+      <p style="color:var(--muted)">متحطش في الصورة أي حاجة شخصية: صورة العلبة بس، مش الروشتة ولا أي ورقة فيها اسم أو رقم.</p>
       <h3 style="margin-top:14px;font-size:17px">حسابات المساهمين:</h3>
       <p style="color:var(--muted)">الصيادلة والمندوبين اللي بيسجلوا حساب بيحتاجوا إيميل وكلمة سر بس، والموافقة بتتم من الأدمن. المرضى مش محتاجين حساب.</p>
       <p style="margin-top:14px;color:var(--muted);font-size:14px">ملاحظة: المنصة بتتعامل مع بيانات عامة عن الأماكن، وبتلتزم بمبادئ قانون حماية البيانات الشخصية المصري ١٥١ لسنة ٢٠٢٠ بعدم جمع بيانات أكتر من اللازم.</p>
