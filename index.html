@@ -403,10 +403,22 @@ function footerHTML() {
 function availCount(medId) {
   return S.latest.filter(u => u.medicine_id === medId && statusOf(u).rank <= 1).length;
 }
+function placeOptsHTML(selected) {
+  const groups = [
+    { k: 'gov', label: 'جهات حكومية' },
+    { k: 'charity', label: 'جمعيات وجهات خيرية' },
+    { k: 'private', label: 'صيدليات خاصة' }
+  ];
+  return '<option value="">كل الأماكن</option>' + groups.map(g => {
+    const ls = locsVisible().filter(l => (l.channel || 'gov') === g.k);
+    if (!ls.length) return '';
+    return `<optgroup label="${g.label}">` + ls.map(l => `<option value="${l.id}" ${selected === l.id ? 'selected' : ''}>${esc(l.official_name)}${l.area ? ' — ' + esc(l.area) : ''}</option>`).join('') + '</optgroup>';
+  }).join('');
+}
 function medRowHTML(m) {
   const n = availCount(m.id);
-  const a = S.auth && S.auth !== 'all' ? '?' + qs({ auth: S.auth }) : '';
-  return `<a class="res-card" href="#/med/${m.id}${a}" style="color:inherit;display:block">
+  const qp = qs({ auth: S.auth && S.auth !== 'all' ? S.auth : '', loc: S.place || '' });
+  return `<a class="res-card" href="#/med/${m.id}${qp ? '?' + qp : ''}" style="color:inherit;display:block">
     <div class="res-top">
       <div style="flex:1">
         <div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div>
@@ -430,12 +442,16 @@ function viewHome(view, q) {
         </div>
         <button class="btn btn-primary" id="homeBtn" style="padding:15px 22px">ابحث</button>
       </div>
+      <div style="margin-top:12px">
+        <label class="lbl" for="homePlace">بتصرف منين؟ اختار مكانك</label>
+        <select class="input" id="homePlace" style="font-size:15.5px;padding:13px 14px">${placeOptsHTML(S.place || '')}</select>
+      </div>
       <div class="homeacts">
         ${S.settings.showScan ? `<a class="btn btn-navy btn-block cam" href="#/scan">📷 صوّر علبة الدوا</a>` : ''}
         ${S.settings.showRequests ? `<a class="btn btn-ghost btn-block" href="#/request">عندك كود طلب؟ اعرض الرد</a>` : ''}
       </div>
       <div style="margin-top:16px">
-        <div class="chsub" style="margin-bottom:8px">بتصرف منين؟ اختار الجهة عشان النتيجة تطلع على طول</div>
+        <div class="chsub" style="margin-bottom:8px">أو اختار نوع الجهة</div>
         <div class="chips" id="homeAuth">${AUTH_TYPES.map(a => `<button class="chip ${S.auth === a.k ? 'on' : ''}" data-auth="${a.k}">${a.label}</button>`).join('')}</div>
       </div>
       <div id="homeRes" class="section" style="margin-top:18px"></div>
@@ -469,20 +485,21 @@ function viewHome(view, q) {
     if (e.key !== 'Enter') return;
     const t = input.value.trim().toLowerCase();
     const first = medsVisible().find(m => m.brand_name.toLowerCase().includes(t) || m.generic_name.toLowerCase().includes(t));
-    if (first) location.hash = '#/med/' + first.id;
+    if (first) location.hash = '#/med/' + first.id + '?' + qs({ loc: S.place || '', auth: S.auth !== 'all' ? S.auth : '' });
   });
   $('#homeBtn').onclick = () => {
     const t = input.value.trim().toLowerCase();
     const first = medsVisible().find(m => !t || m.brand_name.toLowerCase().includes(t) || m.generic_name.toLowerCase().includes(t));
-    if (first) location.hash = '#/med/' + first.id; else draw();
+    if (first) location.hash = '#/med/' + first.id + '?' + qs({ loc: S.place || '', auth: S.auth !== 'all' ? S.auth : '' }); else draw();
   };
-  draw();
+  $('#homePlace').addEventListener('change', e => { S.place = e.target.value; draw(); });
   $('#homeAuth').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     S.auth = b.dataset.auth;
     $$('#homeAuth .chip').forEach(c => c.classList.toggle('on', c.dataset.auth === S.auth));
     draw();
   });
+  draw();
   if (term) input.focus();
 }
 
@@ -493,18 +510,24 @@ function viewMed(view, medId, q) {
   const gov = (q && q.gov) || S.govFilter;
   const auth = (q && q.auth) || S.auth || 'all';
   S.auth = auth;
+  const placeId = (q && q.loc) || S.place || '';
+  S.place = placeId;
+  const myPlace = placeId ? locsVisible().find(l => l.id === placeId) : null;
   const authLabel = (AUTH_TYPES.find(a => a.k === auth) || {}).label || 'كل الجهات';
+  const mapURL = l => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.official_name, l.area, l.city, l.governorate, 'مصر'].filter(Boolean).join(' '));
   const allRows = locsVisible().filter(l => l.governorate === gov)
     .map(l => ({ loc: l, u: latestFor(m.id, l.id) }))
     .map(r => ({ ...r, st: statusOf(r.u) }))
     .sort((a, b) => a.st.rank - b.st.rank);
-  const rows = auth === 'all' ? allRows : allRows.filter(r => r.loc.location_type === auth);
-  const group = ch => rows.filter(r => (r.loc.channel || 'gov') === ch);
+  const scoped = auth === 'all' ? allRows : allRows.filter(r => r.loc.location_type === auth);
+  const rows = myPlace ? scoped.filter(r => r.loc.id !== myPlace.id) : scoped;
+  const myRow = myPlace ? { loc: myPlace, u: latestFor(m.id, myPlace.id), st: statusOf(latestFor(m.id, myPlace.id)) } : null;
   const channelOfAuth = auth === 'pharmacy' ? 'private' : auth === 'charity' ? 'charity' : 'gov';
-  const mapURL = l => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.official_name, l.area, l.city, l.governorate, 'مصر'].filter(Boolean).join(' '));
-  const card = r => `<div class="res-card">
+  const group = ch => rows.filter(r => (r.loc.channel || 'gov') === ch);
+  const card = (r, pinned) => `<div class="res-card"${pinned ? ' style="border-color:#16A6A1;box-shadow:0 0 0 1px #16A6A1 inset"' : ''}>
       <div class="res-top">
         <div style="flex:1">
+          ${pinned ? '<div class="chsub" style="color:#0F8C88;font-weight:700;margin-bottom:4px">جهتك اللي بتصرف منها</div>' : ''}
           <div class="res-title">${esc(r.loc.official_name)}</div>
           <div class="res-sub">${esc(TYPES[r.loc.location_type] || 'جهة')} · ${esc(r.loc.area || r.loc.city || '')} · ${esc(r.loc.governorate)}</div>
           ${r.loc.address_detail ? `<div class="addr">📍 ${esc(r.loc.address_detail)}</div>` : ''}
@@ -528,12 +551,25 @@ function viewMed(view, medId, q) {
     return `<div class="chgroup">
       <div class="section-head"><h2>${title}${list.length ? ' (' + list.length + ')' : ''}</h2></div>
       <div class="chsub">${sub}</div>
-      ${list.length ? `<div class="res" style="margin-top:10px">${list.map(card).join('')}</div>`
+      ${list.length ? `<div class="res" style="margin-top:10px">${list.map(r => card(r)).join('')}</div>`
         : `<div class="card empty" style="margin-top:10px"><p>${emptyMsg}</p></div>`}
     </div>`;
   };
-  const govRows = group('gov');
-  const govAvail = govRows.filter(r => r.st.rank <= 1);
+  const availRows = scoped.filter(r => r.st.rank <= 1);
+  const myAvail = myRow && myRow.st.rank <= 1;
+  const notice = myRow
+    ? (myAvail
+      ? `<b>الدوا متوفر في ${esc(myRow.loc.official_name)}</b> حسب آخر بلاغ (${esc(timeAgo(myRow.u.created_at))}). راجع العنوان وأكّد قبل ما تتحرك.`
+      : myRow.st.key === 'out'
+        ? `<b>آخر بلاغ إن الدوا مش متوفر في ${esc(myRow.loc.official_name)}.</b> شوف أماكن تانية تحت، أو ابعت صورة العلبة للفريق يسأل لك.`
+        : `<b>مفيش بلاغ عن توفر الدوا في ${esc(myRow.loc.official_name)} لسه.</b> شوف أماكن تانية تحت، أو ابعت صورة العلبة للفريق.`)
+    : (auth === 'all'
+      ? (availRows.length
+        ? `<b>الدوا متوفر في ${availRows.length} جهة حكومية</b> حسب آخر بلاغ. راجع التفاصيل تحت وأكّد قبل ما تتحرك.`
+        : `<b>مفيش بلاغ حديث إن الدوا متوفر في جهة حكومية في ${esc(gov)}.</b> شوف البدائل تحت، أو ابعت صورة العلبة للفريق يسأل لك.`)
+      : (availRows.length
+        ? `<b>الدوا متوفر في ${availRows.length} مكان</b> من ${esc(authLabel)} حسب آخر بلاغ. أكّد قبل ما تتحرك.`
+        : `<b>مفيش بلاغ حديث إن الدوا متوفر في ${esc(authLabel)} في ${esc(gov)}.</b> جرّب «كل الجهات» أو شوف البدائل تحت.`));
   view.innerHTML = `<div class="wrap" style="padding-top:18px;max-width:860px">
     <a href="#/" style="font-size:14px;font-weight:600">→ بحث جديد</a>
     <div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
@@ -544,29 +580,30 @@ function viewMed(view, medId, q) {
       <select class="input" id="govSel" style="max-width:170px">${GOVS.map(g => `<option ${g === gov ? 'selected' : ''}>${g}</option>`).join('')}</select>
     </div>
     <div style="margin-top:14px">
-      <div class="chsub" style="margin-bottom:8px">بتصرف منين؟</div>
+      <label class="lbl" for="medPlace">بتصرف منين؟ اختار مكانك</label>
+      <select class="input" id="medPlace">${placeOptsHTML(placeId)}</select>
+    </div>
+    <div style="margin-top:12px">
+      <div class="chsub" style="margin-bottom:8px">أو اختار نوع الجهة</div>
       <div class="chips" id="authChips">${AUTH_TYPES.map(a => `<button class="chip ${auth === a.k ? 'on' : ''}" data-auth="${a.k}">${a.label}</button>`).join('')}</div>
     </div>
     <div class="section" style="margin-top:14px">
-      <div class="notice ${(auth === 'all' ? govAvail.length : rows.filter(r => r.st.rank <= 1).length) ? '' : 'warn'}">
-        <div>${auth === 'all'
-          ? (govAvail.length
-            ? `<b>الدوا متوفر في ${govAvail.length} جهة حكومية</b> حسب آخر بلاغ. راجع التفاصيل تحت وأكّد قبل ما تتحرك.`
-            : `<b>مفيش بلاغ حديث إن الدوا متوفر في جهة حكومية في ${esc(gov)}.</b> شوف البدائل تحت، أو ابعت صورة العلبة للفريق يسأل لك.`)
-          : (rows.filter(r => r.st.rank <= 1).length
-            ? `<b>الدوا متوفر في ${rows.filter(r => r.st.rank <= 1).length} مكان</b> من ${esc(authLabel)} حسب آخر بلاغ. أكّد قبل ما تتحرك.`
-            : `<b>مفيش بلاغ حديث إن الدوا متوفر في ${esc(authLabel)} في ${esc(gov)}.</b> جرّب «كل الجهات» أو شوف البدائل تحت.`)}</div>
-      </div>
+      <div class="notice ${(myRow ? myAvail : availRows.length) ? '' : 'warn'}"><div>${notice}</div></div>
     </div>
-    ${auth === 'all'
-      ? `${section({ k: 'gov' }, 'الجهة الحكومية', 'نفقة الدولة · التأمين الصحي · مستشفيات جامعية وحكومية · مراكز أورام', 'مفيش جهات حكومية مسجلة في المحافظة دي لسه.')}
-         <div class="section-head" style="margin-top:26px"><h2>بدائل</h2></div>
-         ${section({ k: 'charity' }, 'جمعية أو مؤسسة خيرية', 'جهات بتساعد في توفير الدوا', 'مفيش جمعيات مسجلة في المحافظة دي لسه.')}
-         ${section({ k: 'private' }, 'صيدليات خاصة', 'شراء على النفقة الشخصية — ممكن يكون متوفر', 'مفيش صيدليات مسجلة في المحافظة دي لسه.')}`
-      : `${section({ k: channelOfAuth }, authLabel, (CHANNELS.find(c => c.k === channelOfAuth) || {}).sub || '', 'مفيش أماكن مسجلة للنوع ده في المحافظة دي لسه.')}
-         <div class="section-head" style="margin-top:26px"><h2>بدائل لو مش لاقيه في جهتك</h2></div>
-         ${section({ k: 'charity' }, 'جمعية أو مؤسسة خيرية', 'جهات بتساعد في توفير الدوا', 'مفيش جمعيات مسجلة في المحافظة دي لسه.')}
-         ${section({ k: 'private' }, 'صيدليات خاصة', 'شراء على النفقة الشخصية — ممكن يكون متوفر', 'مفيش صيدليات مسجلة في المحافظة دي لسه.')}`}
+    ${myRow ? `<div class="chgroup"><div class="section-head"><h2>مكانك</h2></div><div class="res" style="margin-top:10px">${card(myRow, true)}</div></div>` : ''}
+    ${myRow
+      ? `<div class="chgroup"><div class="section-head"><h2>أماكن تانية فيها نفس الدوا (${rows.length})</h2></div>
+         <div class="chsub">لو مش لاقيه في مكانك، دي أقرب أماكن تانية مسجلة لنفس الدوا ونفس التركيز — مش دواء بديل.</div>
+         ${rows.length ? `<div class="res" style="margin-top:10px">${rows.map(r => card(r)).join('')}</div>` : '<div class="card empty" style="margin-top:10px"><p>مفيش أماكن تانية مسجلة للدوا ده في المحافظة دي لسه.</p></div>'}</div>`
+      : (auth === 'all'
+        ? `${section({ k: 'gov' }, 'الجهة الحكومية', 'نفقة الدولة · التأمين الصحي · مستشفيات جامعية وحكومية · مراكز أورام', 'مفيش جهات حكومية مسجلة في المحافظة دي لسه.')}
+           <div class="section-head" style="margin-top:26px"><h2>بدائل</h2></div>
+           ${section({ k: 'charity' }, 'جمعية أو مؤسسة خيرية', 'جهات بتساعد في توفير الدوا', 'مفيش جمعيات مسجلة في المحافظة دي لسه.')}
+           ${section({ k: 'private' }, 'صيدليات خاصة', 'شراء على النفقة الشخصية — ممكن يكون متوفر', 'مفيش صيدليات مسجلة في المحافظة دي لسه.')}`
+        : `${section({ k: channelOfAuth }, authLabel, (CHANNELS.find(c => c.k === channelOfAuth) || {}).sub || '', 'مفيش أماكن مسجلة للنوع ده في المحافظة دي لسه.')}
+           <div class="section-head" style="margin-top:26px"><h2>بدائل لو مش لاقيه في جهتك</h2></div>
+           ${section({ k: 'charity' }, 'جمعية أو مؤسسة خيرية', 'جهات بتساعد في توفير الدوا', 'مفيش جمعيات مسجلة في المحافظة دي لسه.')}
+           ${section({ k: 'private' }, 'صيدليات خاصة', 'شراء على النفقة الشخصية — ممكن يكون متوفر', 'مفيش صيدليات مسجلة في المحافظة دي لسه.')}`)}
     <div class="section" style="margin-top:22px">
       <div class="card">
         <h2 style="font-size:17px">مش لاقي الدوا؟</h2>
@@ -579,11 +616,12 @@ function viewMed(view, medId, q) {
     </div>
     <div class="section"><div class="notice warn">الحالة مبنية على آخر بلاغ ومش ضمان لحظي. أكّد بالتليفون أو من المكان نفسه قبل ما تتحرك.</div></div>
   </div>${footerHTML()}`;
-  $('#govSel').onchange = e => { S.govFilter = e.target.value; location.hash = '#/med/' + m.id + '?' + qs({ gov: e.target.value, auth }); };
+  $('#govSel').onchange = e => { S.govFilter = e.target.value; location.hash = '#/med/' + m.id + '?' + qs({ gov: e.target.value, auth, loc: placeId }); };
+  $('#medPlace').onchange = e => { S.place = e.target.value; location.hash = '#/med/' + m.id + '?' + qs({ gov, auth, loc: e.target.value }); };
   $('#authChips').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     S.auth = b.dataset.auth;
-    location.hash = '#/med/' + m.id + '?' + qs({ gov, auth: b.dataset.auth });
+    location.hash = '#/med/' + m.id + '?' + qs({ gov, auth: b.dataset.auth, loc: placeId });
   });
 }
 
