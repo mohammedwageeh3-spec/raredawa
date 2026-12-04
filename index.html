@@ -6,7 +6,7 @@
 <title>Rarelink | توافر أدوية الأمراض النادرة والسرطان وأمراض الدم في مصر</title>
 <meta name="description" content="Rarelink: أول بحث في مصر عن توافر أدوية الأمراض النادرة والسرطان وأمراض الدم — أماكن الصرف الحكومية والجمعيات والصيدليات، بآخر تحديث، ومن غير جمع أي بيانات شخصية عن المرضى.">
 <meta name="theme-color" content="#0E2337">
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMxNTMyNEIiLz48cmVjdCB4PSIxMCIgeT0iMTkiIHdpZHRoPSIxNSIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE2QTZBMSIgc3Ryb2tlLXdpZHRoPSIzLjIiLz48cmVjdCB4PSIyMyIgeT0iMTkiIHdpZHRoPSIxNSIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdGRTNEQyIgc3Ryb2tlLXdpZHRoPSIzLjIiLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIyLjYiIGZpbGw9IiNmZmYiLz48L3N2Zz4=">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTIyOTNEIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMEY2RTZBIi8+PC9saW5lYXJHcmFkaWVudD48Y2xpcFBhdGggaWQ9ImMiPjxyZWN0IHg9IjgiIHk9IjE3IiB3aWR0aD0iMzIiIGhlaWdodD0iMTQiIHJ4PSI3Ii8+PC9jbGlwUGF0aD48L2RlZnM+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTIiIGZpbGw9InVybCgjZykiLz48ZyB0cmFuc2Zvcm09InJvdGF0ZSgtNDIgMjQgMjQpIj48cmVjdCB4PSI4IiB5PSIxNyIgd2lkdGg9IjMyIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iIzlERjBFQSIvPjxyZWN0IHg9IjgiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iMTQiIGZpbGw9IiMxNkE2QTEiIGNsaXAtcGF0aD0idXJsKCNjKSIvPjxyZWN0IHg9IjIzLjMiIHk9IjE3IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjE0IiBmaWxsPSIjMEUyMzM3IiBvcGFjaXR5PSIwLjI4IiBjbGlwLXBhdGg9InVybCgjYykiLz48L2c+PC9zdmc+">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@ button{font-family:inherit}
 .topbar{position:sticky; top:0; z-index:40; background:rgba(255,255,255,.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--line)}
 .topbar-in{max-width:1080px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px}
 .brand{display:flex; align-items:center; gap:10px; min-width:0}
-.brand-mark{width:40px;height:40px;border-radius:12px;background:var(--teal);display:grid;place-items:center;color:#fff;flex:0 0 auto}
+.brand-mark{width:40px;height:40px;border-radius:12px;background:transparent;display:grid;place-items:center;color:#fff;flex:0 0 auto}
 .brand-name{font-weight:800; font-size:18px; line-height:1.2; white-space:nowrap}
 .brand-sub{font-size:11px; color:var(--muted); line-height:1.2}
 .top-actions{margin-inline-start:auto; display:flex; align-items:center; gap:8px}
@@ -228,13 +228,7 @@ footer.site{border-top:1px solid var(--line); margin-top:40px; padding:22px 0 30
   <div class="topbar-in">
     <a class="brand" href="#/">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
-          <defs><linearGradient id="rlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#15324B"/><stop offset="1" stop-color="#0F6E6A"/></linearGradient></defs>
-          <rect width="48" height="48" rx="14" fill="url(#rlg)"/>
-          <rect x="9.5" y="18.5" width="16" height="11" rx="5.5" stroke="#16A6A1" stroke-width="3.4"/>
-          <rect x="22.5" y="18.5" width="16" height="11" rx="5.5" stroke="#9DF0EA" stroke-width="3.4"/>
-          <circle cx="24" cy="24" r="2.6" fill="#fff"/>
-        </svg>
+<svg width="40" height="40" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="rlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12293D"/><stop offset="1" stop-color="#0F6E6A"/></linearGradient><clipPath id="rclip"><rect x="8" y="17" width="32" height="14" rx="7"/></clipPath></defs><rect width="48" height="48" rx="14" fill="url(#rlg)"/><g transform="rotate(-42 24 24)"><rect x="8" y="17" width="32" height="14" rx="7" fill="#9DF0EA"/><rect x="8" y="17" width="16" height="14" fill="#16A6A1" clip-path="url(#rclip)"/><rect x="23.3" y="17" width="1.4" height="14" fill="#0E2337" opacity="0.28" clip-path="url(#rclip)"/><rect x="8" y="17" width="32" height="14" rx="7" fill="none" stroke="#0B1B29" stroke-opacity="0.35" stroke-width="1.1"/></g></svg>
       </span>
       <span>
         <span class="brand-name">Rarelink</span>
