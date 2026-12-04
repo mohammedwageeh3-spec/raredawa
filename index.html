@@ -241,6 +241,7 @@ const AUTH_TYPES = [
   { k: 'university_hospital', label: 'المستشفيات الجامعية' },
   { k: 'government_hospital', label: 'المستشفيات الحكومية' },
   { k: 'oncology_center', label: 'مراكز الأورام' },
+  { k: 'pharmacy', label: 'صيدلية خارجية / خاصة' },
   { k: 'charity', label: 'الجمعيات وجهات أخرى' }
 ];
 const ROLES = [
@@ -351,6 +352,7 @@ function route() {
   if (seg[0] === 'locations') { mark('locations'); return viewDirectory(view, q); }
   if (seg[0] === 'location' && seg[1]) { mark('locations'); return viewLocation(view, seg[1]); }
   if (seg[0] === 'add') { mark('add'); return viewAdd(view, q); }
+  if (seg[0] === 'scan') { mark('home'); return viewScan(view, q); }
   if (seg[0] === 'suggest') { mark('add'); return viewSuggest(view, q); }
   if (seg[0] === 'login') { mark('account'); return viewLogin(view, q); }
   if (seg[0] === 'dashboard') { mark('account'); return viewDashboard(view); }
@@ -385,6 +387,13 @@ function heroHTML() {
         </div>
         <select class="input" id="homeGov" aria-label="المحافظة">${govOpts}</select>
         <button class="btn btn-primary" id="homeBtn">ابحث عن الدواء</button>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a class="btn btn-ghost btn-sm" href="#/scan" style="background:#fff">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.2"/></svg>
+          أو دوّر بصورة العلبة
+        </a>
+        <span style="font-size:13px;color:var(--muted)">صوّر العلبة أو الروشتة وإحنا نقرا اسم الدواء</span>
       </div>
       <div class="quick">
         <a href="#/search"><span class="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span> البحث عن دواء</a>
@@ -479,7 +488,7 @@ function viewSearch(view, q) {
   view.innerHTML = `<div class="wrap" style="padding-top:22px">
     ${stepsHTML(1)}
     <h1 style="font-size:24px">ابحث عن الدواء</h1>
-    <p style="color:var(--muted);margin-top:6px">اكتب الاسم التجاري أو المادة الفعالة.</p>
+    <p style="color:var(--muted);margin-top:6px">اكتب الاسم التجاري أو المادة الفعالة، أو <a href="#/scan">دوّر بصورة العلبة</a>.</p>
     <div class="field" style="margin-top:16px">
       <input class="input" id="sq" value="${esc(term)}" placeholder="اسم الدواء أو المادة الفعالة" autocomplete="off">
     </div>
@@ -1092,6 +1101,134 @@ async function viewAdmin(view, q) {
       await loadCore(); viewAdmin(view, { tab: 'locations' });
     });
   }
+}
+
+
+/* ============ photo search ============ */
+function normAr(x) {
+  return (x || '').toString().toLowerCase()
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[\u064B-\u0652]/g, '')
+    .replace(/[^0-9a-z\u0600-\u06FF ]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = new Array(n + 1), cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    const tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+function matchMedicines(rawText) {
+  const t = normAr(rawText);
+  const words = t.split(' ').filter(w => w.length >= 3);
+  const out = S.medicines.map(m => {
+    const brand = normAr(m.brand_name), gen = normAr(m.generic_name);
+    let score = 0;
+    if (brand && t.includes(brand)) score = Math.max(score, 100);
+    if (gen && t.includes(gen)) score = Math.max(score, 85);
+    for (const w of words) {
+      if (brand) {
+        const d = lev(w, brand);
+        if (d <= Math.max(1, Math.floor(brand.length * 0.34))) score = Math.max(score, 75 - d);
+        if (brand.length > 4 && w.includes(brand.slice(0, 4))) score = Math.max(score, 60);
+      }
+      if (gen) {
+        const d = lev(w, gen);
+        if (d <= 2) score = Math.max(score, 55);
+      }
+    }
+    return { m, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+  return out.slice(0, 5);
+}
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.onload = () => res();
+    sc.onerror = () => rej(new Error('مش عارفين نحمّل قارئ الصور. اتأكد من النت وجرب تاني.'));
+    document.head.appendChild(sc);
+  });
+}
+function viewScan(view, q) {
+  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:760px">
+    <a href="#/search" style="font-size:14px;font-weight:600">→ البحث بالاسم</a>
+    <h1 style="font-size:24px;margin-top:10px">دوّر على الدواء بصورة</h1>
+    <p style="color:var(--muted);margin-top:6px">صوّر علبة الدواء أو الروشتة، وإحنا بنقرا الاسم وبنقترح الأدوية المطابقة. إنت اللي بتأكد الاختيار قبل أي نتيجة.</p>
+    <div class="card" style="margin-top:16px">
+      <input type="file" id="scanFile" accept="image/*" capture="environment" style="display:none">
+      <button class="btn btn-primary btn-block" id="scanPick">اختار صورة أو صوّر</button>
+      <div id="scanPrev" class="hidden" style="margin-top:14px;text-align:center">
+        <img id="scanImg" alt="صورة الدواء" style="max-width:100%;max-height:280px;border-radius:14px;border:1px solid var(--line)">
+      </div>
+      <button class="btn btn-navy btn-block hidden" id="scanRun" style="margin-top:14px">اقرا الاسم من الصورة</button>
+      <div id="scanProg" class="help hidden" style="margin-top:10px"></div>
+      <div class="err hidden" id="scanErr"></div>
+    </div>
+    <div id="scanRes" class="section"></div>
+    <div class="section">
+      <div class="notice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-top:2px"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <div>الصورة بتتقرا على جهازك ومش بتترفع على السيرفر ومش بتتخزن. سيب أي بيانات شخصية (اسم، رقم، تشخيص) بره الصورة.</div>
+      </div>
+    </div>
+  </div>${footerHTML()}`;
+  let file = null;
+  const inp = $('#scanFile'), prev = $('#scanPrev'), runBtn = $('#scanRun'), prog = $('#scanProg'), err = $('#scanErr'), res = $('#scanRes');
+  $('#scanPick').onclick = () => inp.click();
+  inp.onchange = () => {
+    err.classList.add('hidden'); res.innerHTML = '';
+    file = inp.files && inp.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { err.textContent = 'اختار صورة (JPG أو PNG).'; err.classList.remove('hidden'); return; }
+    if (file.size > 12 * 1024 * 1024) { err.textContent = 'الصورة كبيرة أوي، جرب صورة أصغر.'; err.classList.remove('hidden'); return; }
+    $('#scanImg').src = URL.createObjectURL(file);
+    prev.classList.remove('hidden'); runBtn.classList.remove('hidden');
+  };
+  runBtn.onclick = async () => {
+    if (!file) return;
+    err.classList.add('hidden'); res.innerHTML = ''; runBtn.disabled = true;
+    prog.classList.remove('hidden'); prog.textContent = 'بنجهّز قارئ الصور...';
+    try {
+      await loadTesseract();
+      const { data } = await window.Tesseract.recognize(file, 'eng+ara', {
+        logger: m => {
+          if (m.status === 'recognizing text') prog.textContent = 'بنقرا الصورة... ' + Math.round((m.progress || 0) * 100) + '%';
+          else if (m.status) prog.textContent = m.status;
+        }
+      });
+      const text = (data && data.text) || '';
+      prog.classList.add('hidden');
+      const hits = matchMedicines(text);
+      const txtBlock = text.trim() ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">النص اللي اتقرا من الصورة</summary><div style="font-size:13px;color:var(--muted);margin-top:6px;white-space:pre-wrap">${esc(text.trim().slice(0, 400))}</div></details>` : '';
+      if (!hits.length) {
+        res.innerHTML = `<div class="card empty"><h3>مقدرناش نطابق دواء من الصورة</h3>
+          <p>جرّب صورة أوضح للاسم، أو اكتب الاسم بنفسك.</p>
+          <div class="res-actions" style="justify-content:center"><a class="btn btn-primary btn-sm" href="#/search">اكتب اسم الدواء</a><a class="btn btn-ghost btn-sm" href="#/suggest">اقترح إضافة الدواء</a></div>${txtBlock}</div>`;
+      } else {
+        res.innerHTML = `<div class="section-head"><h2>أقرب أدوية للصورة</h2></div>
+          <div class="grid">${hits.map(h => `<a class="res-card" href="#/results?${qs({ med: h.m.id, gov: S.govFilter })}" style="color:inherit;display:block">
+            <div class="res-top"><div style="flex:1"><div class="res-title">${esc(h.m.brand_name)} ${esc(h.m.strength || '')}</div><div class="res-sub">${esc(h.m.generic_name)} · ${esc(h.m.dosage_form || '')}</div></div><span class="pill navy">${esc(h.m.strength || '')}</span></div>
+          </a>`).join('')}</div>
+          <div class="help" style="margin-top:10px">لو الدواء مش من اللي فوق، <a href="#/search">اكتب الاسم بنفسك</a>.</div>${txtBlock}`;
+      }
+    } catch (e) {
+      prog.classList.add('hidden');
+      err.textContent = 'مقدرناش نقرا الصورة: ' + (e && e.message ? e.message : 'حصل خطأ') + '. جرّب تاني أو اكتب الاسم.';
+      err.classList.remove('hidden');
+    }
+    runBtn.disabled = false;
+  };
 }
 
 /* ============ static pages ============ */
