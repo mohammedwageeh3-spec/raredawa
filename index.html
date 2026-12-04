@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>دواؤك واصلك — اعرف دواءك متوفر فين</title>
-<meta name="description" content="دواؤك واصلك: منصة مجانية تعرفك أماكن توافر أدوية الأورام وأمراض الدم والمناعة والأمراض النادرة في المستشفيات والجهات الحكومية، من غير ما تجمع أي بيانات شخصية عن المرضى.">
+<title>Rarelink | توافر أدوية الأمراض النادرة والسرطان وأمراض الدم في مصر</title>
+<meta name="description" content="Rarelink: أول بحث في مصر عن توافر أدوية الأمراض النادرة والسرطان وأمراض الدم — أماكن الصرف الحكومية والجمعيات والصيدليات، بآخر تحديث، ومن غير جمع أي بيانات شخصية عن المرضى.">
+<meta name="theme-color" content="#0E2337">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMxNTMyNEIiLz48cmVjdCB4PSIxMCIgeT0iMTkiIHdpZHRoPSIxNSIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE2QTZBMSIgc3Ryb2tlLXdpZHRoPSIzLjIiLz48cmVjdCB4PSIyMyIgeT0iMTkiIHdpZHRoPSIxNSIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdGRTNEQyIgc3Ryb2tlLXdpZHRoPSIzLjIiLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIyLjYiIGZpbGw9IiNmZmYiLz48L3N2Zz4=">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -186,6 +188,35 @@ footer.site{border-top:1px solid var(--line); margin-top:40px; padding:22px 0 30
 .bubble.patient{background:#F3F5F8;border:1px solid var(--line);align-self:flex-end}
 .bubble .who{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}
 .cam{font-size:16px;padding:16px}
+
+/* --- Rarelink hero / brand --- */
+.hero2{position:relative;overflow:hidden;color:#fff;
+  background:
+    radial-gradient(820px 460px at 88% -12%, rgba(22,166,161,.55), transparent 62%),
+    radial-gradient(680px 420px at 6% 112%, rgba(22,166,161,.22), transparent 62%),
+    linear-gradient(158deg,#0C1F31 0%,#15324B 46%,#0A1725 100%);
+  padding:36px 0 46px}
+.hero2-art{position:absolute;inset:0;opacity:.55;pointer-events:none}
+.hero2-art svg{width:100%;height:100%;display:block}
+.hero2-in{position:relative;z-index:1}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#9DF0EA;background:rgba(22,166,161,.16);border:1px solid rgba(157,240,234,.28);padding:7px 13px;border-radius:999px}
+.hero2 h1{font-size:39px;line-height:1.24;margin-top:16px;color:#fff;letter-spacing:-.6px;max-width:760px}
+.lead2{color:#C6D6E3;font-size:16.5px;margin-top:12px;max-width:660px;line-height:1.8}
+.hero2-card{background:rgba(255,255,255,.98);border-radius:22px;padding:16px;margin-top:22px;max-width:780px;box-shadow:0 26px 60px rgba(3,14,25,.38)}
+.hero2-card .lbl{color:#3C5468}
+.hero2-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;color:#B9CEDD;font-size:13.5px}
+.hero2-stats span{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);padding:7px 12px;border-radius:999px}
+.hero2-stats b{color:#fff;font-size:15px}
+.hero2-auth{margin-top:18px}
+.hero2-auth .chsub{color:#9DB4C6}
+.hero2-auth .chip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:#DCE8F1}
+.hero2-auth .chip.on{background:#16A6A1;border-color:#16A6A1;color:#fff}
+@media (max-width:640px){
+  .hero2{padding:24px 0 32px}
+  .hero2 h1{font-size:27px}
+  .lead2{font-size:15px}
+  .hero2-card{padding:13px;border-radius:18px}
+}
 </style>
 </head>
 <body>
@@ -197,11 +228,17 @@ footer.site{border-top:1px solid var(--line); margin-top:40px; padding:22px 0 30
   <div class="topbar-in">
     <a class="brand" href="#/">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/></svg>
+        <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
+          <defs><linearGradient id="rlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#15324B"/><stop offset="1" stop-color="#0F6E6A"/></linearGradient></defs>
+          <rect width="48" height="48" rx="14" fill="url(#rlg)"/>
+          <rect x="9.5" y="18.5" width="16" height="11" rx="5.5" stroke="#16A6A1" stroke-width="3.4"/>
+          <rect x="22.5" y="18.5" width="16" height="11" rx="5.5" stroke="#9DF0EA" stroke-width="3.4"/>
+          <circle cx="24" cy="24" r="2.6" fill="#fff"/>
+        </svg>
       </span>
       <span>
-        <span class="brand-name">دواؤك واصلك</span>
-        <span class="brand-sub">اعرف دواءك متوفر فين قبل ما تتحرك</span>
+        <span class="brand-name">Rarelink</span>
+        <span class="brand-sub">أدوية الأمراض النادرة والسرطان وأمراض الدم في مصر</span>
       </span>
     </a>
     <div class="top-actions">
@@ -393,7 +430,7 @@ window.addEventListener('hashchange', route);
 function loadingHTML(txt) { return '<div class="wrap"><div class="loading"><div><div class="spin"></div>' + esc(txt || 'لحظة...') + '</div></div></div>'; }
 function footerHTML() {
   return '<footer class="site"><div class="wrap">' +
-    '<p><b>دواؤك واصلك</b> — منصة مجانية للتعريف بأماكن توافر الأدوية المتخصصة. المنصة مش بديل عن الطبيب أو الصيدلي، ومفيش فيها تشخيص أو توصية بدواء بديل.</p>' +
+    '<p><b>Rarelink</b> — أول بحث في مصر عن توافر أدوية الأمراض النادرة والسرطان وأمراض الدم. المنصة مجانية، ومش بديل عن الطبيب أو الصيدلي، ومفيش فيها تشخيص أو توصية بدواء بديل.</p>' +
     '<p style="margin-top:8px">مفيش جمع لأي بيانات شخصية عن المرضى: لا اسم، ولا رقم قومي، ولا تشخيص، ولا تليفون، ولا صورة روشتة.</p>' +
     '<p style="margin-top:8px"><a href="#/privacy">سياسة الخصوصية</a> · <a href="#/about">عن المنصة</a> · <a href="#/suggest">اقترح مكان جديد</a></p>' +
     '</div></footer>';
@@ -431,10 +468,21 @@ function medRowHTML(m) {
 function viewHome(view, q) {
   const term = (q && q.q) || '';
   view.innerHTML = `
-  <section class="hero">
-    <div class="wrap">
-      <h1>دوّر على دواك واعرف متوفر فين قبل ما تتحرك</h1>
-      <p class="lead">اكتب اسم الدوا، أو صوّر علبته، وإحنا نوريك الأماكن وآخر تحديث وصلنا.</p>
+  <section class="hero2">
+    <div class="hero2-art" aria-hidden="true"><svg viewBox="0 0 1200 600" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="1080" cy="80" r="240" fill="none" stroke="#16A6A1" stroke-width="1.2" opacity=".18"/>
+        <circle cx="1080" cy="80" r="170" fill="none" stroke="#9DF0EA" stroke-width="1.2" opacity=".14"/>
+        <circle cx="60" cy="560" r="200" fill="none" stroke="#16A6A1" stroke-width="1.2" opacity=".12"/>
+        <path d="M120.0,300.0 L128.7,307.7 L137.3,315.1 L146.0,322.2 L154.7,328.6 L163.3,334.2 L172.0,338.8 L180.7,342.4 L189.3,344.8 L198.0,345.9 L206.7,345.7 L215.3,344.3 L224.0,341.6 L232.7,337.8 L241.3,332.9 L250.0,327.0 L258.7,320.5 L267.3,313.3 L276.0,305.8 L284.7,298.1 L293.3,290.4 L302.0,283.1 L310.7,276.2 L319.3,269.9 L328.0,264.6 L336.7,260.2 L345.3,256.9 L354.0,254.8 L362.7,254.0 L371.3,254.5 L380.0,256.3 L388.7,259.2 L397.3,263.4 L406.0,268.5 L414.7,274.5 L423.3,281.3 L432.0,288.6 L440.7,296.2 L449.3,303.8 L458.0,311.4 L466.7,318.7 L475.3,325.5 L484.0,331.5 L492.7,336.6 L501.3,340.8 L510.0,343.7 L518.7,345.5 L527.3,346.0 L536.0,345.2 L544.7,343.1 L553.3,339.8 L562.0,335.4 L570.7,330.1 L579.3,323.8 L588.0,316.9 L596.7,309.6 L605.3,301.9 L614.0,294.2 L622.7,286.7 L631.3,279.5 L640.0,273.0 L648.7,267.1 L657.3,262.2 L666.0,258.4 L674.7,255.7 L683.3,254.3 L692.0,254.1 L700.7,255.2 L709.3,257.6 L718.0,261.2 L726.7,265.8 L735.3,271.4 L744.0,277.8 L752.7,284.9 L761.3,292.3 L770.0,300.0 L778.7,307.7 L787.3,315.1 L796.0,322.2 L804.7,328.6 L813.3,334.2 L822.0,338.8 L830.7,342.4 L839.3,344.8 L848.0,345.9 L856.7,345.7 L865.3,344.3 L874.0,341.6 L882.7,337.8 L891.3,332.9 L900.0,327.0 L908.7,320.5 L917.3,313.3 L926.0,305.8 L934.7,298.1 L943.3,290.4 L952.0,283.1 L960.7,276.2 L969.3,269.9 L978.0,264.6 L986.7,260.2 L995.3,256.9 L1004.0,254.8 L1012.7,254.0 L1021.3,254.5 L1030.0,256.3 L1038.7,259.2 L1047.3,263.4 L1056.0,268.5 L1064.7,274.5 L1073.3,281.3 L1082.0,288.6 L1090.7,296.2 L1099.3,303.8 L1108.0,311.4 L1116.7,318.7 L1125.3,325.5 L1134.0,331.5 L1142.7,336.6 L1151.3,340.8 L1160.0,343.7" fill="none" stroke="#16A6A1" stroke-width="3" opacity=".45"/>
+        <path d="M120.0,300.0 L128.7,292.3 L137.3,284.9 L146.0,277.8 L154.7,271.4 L163.3,265.8 L172.0,261.2 L180.7,257.6 L189.3,255.2 L198.0,254.1 L206.7,254.3 L215.3,255.7 L224.0,258.4 L232.7,262.2 L241.3,267.1 L250.0,273.0 L258.7,279.5 L267.3,286.7 L276.0,294.2 L284.7,301.9 L293.3,309.6 L302.0,316.9 L310.7,323.8 L319.3,330.1 L328.0,335.4 L336.7,339.8 L345.3,343.1 L354.0,345.2 L362.7,346.0 L371.3,345.5 L380.0,343.7 L388.7,340.8 L397.3,336.6 L406.0,331.5 L414.7,325.5 L423.3,318.7 L432.0,311.4 L440.7,303.8 L449.3,296.2 L458.0,288.6 L466.7,281.3 L475.3,274.5 L484.0,268.5 L492.7,263.4 L501.3,259.2 L510.0,256.3 L518.7,254.5 L527.3,254.0 L536.0,254.8 L544.7,256.9 L553.3,260.2 L562.0,264.6 L570.7,269.9 L579.3,276.2 L588.0,283.1 L596.7,290.4 L605.3,298.1 L614.0,305.8 L622.7,313.3 L631.3,320.5 L640.0,327.0 L648.7,332.9 L657.3,337.8 L666.0,341.6 L674.7,344.3 L683.3,345.7 L692.0,345.9 L700.7,344.8 L709.3,342.4 L718.0,338.8 L726.7,334.2 L735.3,328.6 L744.0,322.2 L752.7,315.1 L761.3,307.7 L770.0,300.0 L778.7,292.3 L787.3,284.9 L796.0,277.8 L804.7,271.4 L813.3,265.8 L822.0,261.2 L830.7,257.6 L839.3,255.2 L848.0,254.1 L856.7,254.3 L865.3,255.7 L874.0,258.4 L882.7,262.2 L891.3,267.1 L900.0,273.0 L908.7,279.5 L917.3,286.7 L926.0,294.2 L934.7,301.9 L943.3,309.6 L952.0,316.9 L960.7,323.8 L969.3,330.1 L978.0,335.4 L986.7,339.8 L995.3,343.1 L1004.0,345.2 L1012.7,346.0 L1021.3,345.5 L1030.0,343.7 L1038.7,340.8 L1047.3,336.6 L1056.0,331.5 L1064.7,325.5 L1073.3,318.7 L1082.0,311.4 L1090.7,303.8 L1099.3,296.2 L1108.0,288.6 L1116.7,281.3 L1125.3,274.5 L1134.0,268.5 L1142.7,263.4 L1151.3,259.2 L1160.0,256.3" fill="none" stroke="#9DF0EA" stroke-width="3" opacity=".35"/>
+        <line x1="120.0" y1="300.0" x2="120.0" y2="300.0" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="172.0" y1="338.8" x2="172.0" y2="261.2" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="224.0" y1="341.6" x2="224.0" y2="258.4" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="276.0" y1="305.8" x2="276.0" y2="294.2" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="328.0" y1="264.6" x2="328.0" y2="335.4" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="380.0" y1="256.3" x2="380.0" y2="343.7" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="432.0" y1="288.6" x2="432.0" y2="311.4" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="484.0" y1="331.5" x2="484.0" y2="268.5" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="536.0" y1="345.2" x2="536.0" y2="254.8" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="588.0" y1="316.9" x2="588.0" y2="283.1" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="640.0" y1="273.0" x2="640.0" y2="327.0" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="692.0" y1="254.1" x2="692.0" y2="345.9" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="744.0" y1="277.8" x2="744.0" y2="322.2" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="796.0" y1="322.2" x2="796.0" y2="277.8" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="848.0" y1="345.9" x2="848.0" y2="254.1" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="900.0" y1="327.0" x2="900.0" y2="273.0" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="952.0" y1="283.1" x2="952.0" y2="316.9" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="1004.0" y1="254.8" x2="1004.0" y2="345.2" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="1056.0" y1="268.5" x2="1056.0" y2="331.5" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="1108.0" y1="311.4" x2="1108.0" y2="288.6" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/><line x1="1160.0" y1="343.7" x2="1160.0" y2="256.3" stroke="#16A6A1" stroke-width="1.6" opacity=".35"/>
+        <circle cx="663" cy="154" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="148" cy="548" r="1.2" fill="#9DF0EA" opacity="0.2"/><circle cx="1193" cy="59" r="1.8" fill="#9DF0EA" opacity="0.1"/><circle cx="176" cy="444" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="492" cy="92" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="1158" cy="126" r="1.8" fill="#9DF0EA" opacity="0.1"/><circle cx="1181" cy="599" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="452" cy="47" r="1.8" fill="#9DF0EA" opacity="0.2"/><circle cx="858" cy="147" r="1.2" fill="#9DF0EA" opacity="0.2"/><circle cx="1147" cy="185" r="1.2" fill="#9DF0EA" opacity="0.14"/><circle cx="762" cy="99" r="1.2" fill="#9DF0EA" opacity="0.1"/><circle cx="421" cy="508" r="3.4" fill="#9DF0EA" opacity="0.2"/><circle cx="953" cy="599" r="3.4" fill="#9DF0EA" opacity="0.2"/><circle cx="613" cy="254" r="1.8" fill="#9DF0EA" opacity="0.14"/><circle cx="167" cy="588" r="2.6" fill="#9DF0EA" opacity="0.26"/><circle cx="703" cy="459" r="2.6" fill="#9DF0EA" opacity="0.1"/><circle cx="241" cy="524" r="3.4" fill="#9DF0EA" opacity="0.14"/><circle cx="700" cy="155" r="3.4" fill="#9DF0EA" opacity="0.26"/><circle cx="80" cy="79" r="2.6" fill="#9DF0EA" opacity="0.2"/><circle cx="717" cy="508" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="191" cy="276" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="124" cy="317" r="3.4" fill="#9DF0EA" opacity="0.2"/><circle cx="790" cy="355" r="1.2" fill="#9DF0EA" opacity="0.26"/><circle cx="727" cy="172" r="1.2" fill="#9DF0EA" opacity="0.26"/><circle cx="120" cy="223" r="2.6" fill="#9DF0EA" opacity="0.14"/><circle cx="507" cy="407" r="3.4" fill="#9DF0EA" opacity="0.26"/><circle cx="165" cy="170" r="3.4" fill="#9DF0EA" opacity="0.26"/><circle cx="1125" cy="284" r="1.8" fill="#9DF0EA" opacity="0.26"/><circle cx="1126" cy="285" r="3.4" fill="#9DF0EA" opacity="0.2"/><circle cx="779" cy="236" r="1.8" fill="#9DF0EA" opacity="0.1"/><circle cx="360" cy="154" r="1.8" fill="#9DF0EA" opacity="0.14"/><circle cx="24" cy="496" r="1.8" fill="#9DF0EA" opacity="0.2"/><circle cx="577" cy="4" r="1.8" fill="#9DF0EA" opacity="0.26"/><circle cx="1094" cy="378" r="2.6" fill="#9DF0EA" opacity="0.14"/><circle cx="1055" cy="55" r="3.4" fill="#9DF0EA" opacity="0.26"/><circle cx="815" cy="408" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="986" cy="410" r="1.2" fill="#9DF0EA" opacity="0.14"/><circle cx="137" cy="213" r="3.4" fill="#9DF0EA" opacity="0.14"/><circle cx="225" cy="348" r="1.2" fill="#9DF0EA" opacity="0.1"/><circle cx="0" cy="580" r="1.8" fill="#9DF0EA" opacity="0.1"/><circle cx="744" cy="26" r="1.2" fill="#9DF0EA" opacity="0.14"/><circle cx="770" cy="152" r="2.6" fill="#9DF0EA" opacity="0.2"/><circle cx="745" cy="485" r="1.2" fill="#9DF0EA" opacity="0.1"/><circle cx="999" cy="477" r="3.4" fill="#9DF0EA" opacity="0.26"/><circle cx="638" cy="87" r="1.8" fill="#9DF0EA" opacity="0.1"/><circle cx="701" cy="271" r="3.4" fill="#9DF0EA" opacity="0.14"/><circle cx="1057" cy="23" r="1.8" fill="#9DF0EA" opacity="0.2"/><circle cx="300" cy="556" r="1.2" fill="#9DF0EA" opacity="0.2"/><circle cx="186" cy="267" r="2.6" fill="#9DF0EA" opacity="0.14"/><circle cx="728" cy="228" r="2.6" fill="#9DF0EA" opacity="0.14"/><circle cx="399" cy="245" r="3.4" fill="#9DF0EA" opacity="0.14"/><circle cx="409" cy="530" r="3.4" fill="#9DF0EA" opacity="0.2"/><circle cx="59" cy="28" r="2.6" fill="#9DF0EA" opacity="0.26"/><circle cx="530" cy="198" r="2.6" fill="#9DF0EA" opacity="0.26"/><circle cx="715" cy="373" r="1.2" fill="#9DF0EA" opacity="0.14"/><circle cx="209" cy="232" r="3.4" fill="#9DF0EA" opacity="0.14"/><circle cx="691" cy="209" r="3.4" fill="#9DF0EA" opacity="0.1"/><circle cx="981" cy="352" r="1.2" fill="#9DF0EA" opacity="0.1"/><circle cx="795" cy="204" r="3.4" fill="#9DF0EA" opacity="0.14"/><circle cx="888" cy="340" r="1.2" fill="#9DF0EA" opacity="0.26"/><circle cx="948" cy="411" r="1.2" fill="#9DF0EA" opacity="0.14"/><circle cx="348" cy="130" r="1.2" fill="#9DF0EA" opacity="0.14"/><circle cx="953" cy="149" r="3.4" fill="#9DF0EA" opacity="0.2"/><circle cx="319" cy="561" r="1.8" fill="#9DF0EA" opacity="0.1"/><circle cx="29" cy="105" r="1.8" fill="#9DF0EA" opacity="0.26"/><circle cx="398" cy="216" r="1.2" fill="#9DF0EA" opacity="0.2"/><circle cx="435" cy="299" r="1.8" fill="#9DF0EA" opacity="0.2"/><circle cx="531" cy="557" r="3.4" fill="#9DF0EA" opacity="0.14"/><circle cx="124" cy="362" r="3.4" fill="#9DF0EA" opacity="0.26"/><circle cx="1027" cy="133" r="1.8" fill="#9DF0EA" opacity="0.1"/>
+      </svg></div>
+    <div class="wrap hero2-in">
+      <span class="eyebrow">أول بحث في مصر · الأمراض النادرة والسرطان وأمراض الدم</span>
+      <h1>اعرف دواك النادر متوفر فين… قبل ما تتحرك</h1>
+      <p class="lead2">Rarelink بيجمع بلاغات المرضى والصيادلة والمندوبين عن أماكن صرف أدوية الأمراض النادرة والسرطان وأمراض الدم في مصر، ويوريك آخر تحديث والعنوان التفصيلي للمكان.</p>
+      <div class="hero2-card">
       <div class="searchbox" style="grid-template-columns:1fr auto">
         <div class="field">
           <input class="input" id="homeQ" value="${esc(term)}" placeholder="اسم الدواء أو المادة الفعالة… مثال: Glivec" autocomplete="off" style="font-size:17px;padding:15px 18px">
@@ -450,14 +498,20 @@ function viewHome(view, q) {
         ${S.settings.showScan ? `<a class="btn btn-navy btn-block cam" href="#/scan">📷 صوّر علبة الدوا</a>` : ''}
         ${S.settings.showRequests ? `<a class="btn btn-ghost btn-block" href="#/request">عندك كود طلب؟ اعرض الرد</a>` : ''}
       </div>
-      <div style="margin-top:16px">
+      </div>
+      <div class="hero2-auth">
         <div class="chsub" style="margin-bottom:8px">أو اختار نوع الجهة</div>
         <div class="chips" id="homeAuth">${AUTH_TYPES.map(a => `<button class="chip ${S.auth === a.k ? 'on' : ''}" data-auth="${a.k}">${a.label}</button>`).join('')}</div>
       </div>
-      <div id="homeRes" class="section" style="margin-top:18px"></div>
+      <div class="hero2-stats">
+        <span><b>${S.medicines.length}</b> دواء في الدليل</span>
+        <span><b>${S.locations.length}</b> مكان صرف</span>
+        <span><b>${S.latest.length}</b> آخر تحديث</span>
+      </div>
     </div>
   </section>
   <div class="wrap">
+    <div id="homeRes" class="section" style="margin-top:24px"></div>
     <div class="section">
       <div class="notice">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>
@@ -1500,9 +1554,9 @@ function viewPrivacy(view) {
 }
 function viewAbout(view) {
   view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:760px">
-    <h1 style="font-size:24px">عن دواؤك واصلك</h1>
+    <h1 style="font-size:24px">عن Rarelink</h1>
     <div class="card" style="margin-top:14px">
-      <p>دواؤك واصلك منصة مجانية بتساعد مرضى الأورام وأمراض الدم والمناعة والأمراض النادرة يعرفوا أماكن توافر أدويتهم في المستشفيات والجهات الحكومية، قبل ما يتحركوا.</p>
+      <p>Rarelink أول بحث في مصر مخصص لتوافر أدوية الأمراض النادرة والسرطان وأمراض الدم. المنصة بتساعد المريض يعرف أقرب مكان متوفر فيه دواه — جهة حكومية، جمعية، أو صيدلية — قبل ما يتحرك، ويشوف آخر تحديث وصلنا وآخر عنوان تفصيلي للصرف.</p>
       <p style="margin-top:10px;color:var(--muted)">المعلومة بتيجي من مساهمين: صيادلة، مندوبين، ومرضى. كل بلاغ بيظهر بتاريخه وحالته، والبلاغات غير الموثّقة بتتعلّم بوضوح. المنصة مش بتوصي بدواء بديل ولا بتغيّر روشتة.</p>
       <p style="margin-top:10px;color:var(--muted)">النسخة الحالية MVP: النطاق الجغرافي إسكندرية، والأدوية المتخصصة، والبيانات تجريبية للعرض.</p>
       <div class="res-actions" style="margin-top:14px"><a class="btn btn-primary btn-sm" href="#/add">أضف معلومة</a><a class="btn btn-ghost btn-sm" href="#/suggest">اقترح مكان</a></div>
