@@ -173,6 +173,19 @@ textarea.input{min-height:84px; resize:vertical}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:640px){#topAdd{display:none}.brand-sub{display:none}.topbar-in{padding:8px 12px}}
 footer.site{border-top:1px solid var(--line); margin-top:40px; padding:22px 0 30px; color:var(--muted); font-size:13px}
+
+/* --- patient app additions --- */
+.homeacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media (max-width:520px){.homeacts{grid-template-columns:1fr}}
+.addr{font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.55}
+.chgroup{margin-top:20px}
+.chsub{font-size:13px;color:var(--muted);margin-top:2px}
+.thread{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.bubble{padding:10px 12px;border-radius:14px;font-size:14.5px;max-width:88%;white-space:pre-wrap;line-height:1.65}
+.bubble.team{background:#EAF7F6;border:1px solid #CFE8E6;align-self:flex-start}
+.bubble.patient{background:#F3F5F8;border:1px solid var(--line);align-self:flex-end}
+.bubble .who{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}
+.cam{font-size:16px;padding:16px}
 </style>
 </head>
 <body>
@@ -192,6 +205,7 @@ footer.site{border-top:1px solid var(--line); margin-top:40px; padding:22px 0 30
       </span>
     </a>
     <div class="top-actions">
+      <a class="icon-btn" href="#/scan" id="topScan">صوّر</a>
       <a class="icon-btn" href="#/add" id="topAdd">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         أضف معلومة
@@ -205,7 +219,7 @@ footer.site{border-top:1px solid var(--line); margin-top:40px; padding:22px 0 30
 
 <nav class="bottomnav" id="bnav">
   <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>الرئيسية</span></a>
-  <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg><span>الأماكن</span></a>
+  <a href="#/request" data-nav="request"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>طلبي بالكود</span></a>
   <a href="#/add" data-nav="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>أضف معلومة</span></a>
   <a href="#/login" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21"/></svg><span>حسابي</span></a>
 </nav>
@@ -219,7 +233,7 @@ const SB_KEY = 'sb_publishable_SF62EahHSbrwf2M-iJSBWQ_EDTp5Ibp';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const S = {
-  medicines: [], locations: [], latest: [], settings: { confirm: 24, expire: 48 },
+  medicines: [], locations: [], latest: [], settings: { confirm: 24, expire: 48, showScan: true, showRequests: true, showContribute: true, autoApprove: false, siteNotice: '' },
   session: null, profile: null, ready: false, govFilter: 'الإسكندرية'
 };
 
@@ -243,6 +257,11 @@ const AUTH_TYPES = [
   { k: 'oncology_center', label: 'مراكز الأورام' },
   { k: 'pharmacy', label: 'صيدلية خارجية / خاصة' },
   { k: 'charity', label: 'الجمعيات وجهات أخرى' }
+];
+const CHANNELS = [
+  { k: 'gov', label: 'جهة حكومية', sub: 'نفقة الدولة · التأمين الصحي · مستشفيات جامعية وحكومية · مراكز أورام' },
+  { k: 'charity', label: 'جمعية أو مؤسسة خيرية', sub: 'جهات بتساعد في توفير الدوا' },
+  { k: 'private', label: 'صيدلية خاصة', sub: 'شراء على النفقة الشخصية' }
 ];
 const ROLES = [
   { k: 'patient', label: 'مريض / من أهل المريض' },
@@ -300,11 +319,13 @@ function medName(m) { return m ? m.brand_name + (m.strength ? ' ' + m.strength :
 function locName(l) { return l ? l.official_name : ''; }
 function medById(id) { return S.medicines.find(m => m.id === id); }
 function locById(id) { return S.locations.find(l => l.id === id); }
+function medsVisible() { return S.medicines.filter(m => m.is_active && m.is_visible !== false); }
+function locsVisible() { return S.locations.filter(l => l.is_visible !== false); }
 
 /* ============ data ============ */
 async function loadCore() {
   const [m, l, u, st] = await Promise.all([
-    sb.from('medicines').select('*').eq('is_active', true).order('brand_name'),
+    sb.from('medicines').select('*').order('brand_name'),
     sb.from('locations').select('*').order('official_name'),
     sb.from('availability_latest').select('*').order('created_at', { ascending: false }),
     sb.from('settings').select('*')
@@ -315,6 +336,11 @@ async function loadCore() {
   if (st.data) st.data.forEach(r => {
     if (r.key === 'confirm_hours') S.settings.confirm = Number(r.value) || 24;
     if (r.key === 'expire_hours') S.settings.expire = Number(r.value) || 48;
+    if (r.key === 'show_scan') S.settings.showScan = r.value === '1';
+    if (r.key === 'show_requests') S.settings.showRequests = r.value === '1';
+    if (r.key === 'show_contribute') S.settings.showContribute = r.value === '1';
+    if (r.key === 'auto_approve') S.settings.autoApprove = r.value === '1';
+    if (r.key === 'site_notice') S.settings.siteNotice = r.value || '';
   });
   S.ready = true;
 }
@@ -346,14 +372,14 @@ function route() {
   window.scrollTo(0, 0);
   $$('#bnav a').forEach(a => a.classList.remove('on'));
   const mark = n => { const a = $('#bnav a[data-nav="' + n + '"]'); if (a) a.classList.add('on'); };
-  if (!seg.length) { mark('home'); return viewHome(view); }
-  if (seg[0] === 'search') { mark('home'); return viewSearch(view, q); }
-  if (seg[0] === 'results') { mark('home'); return viewResults(view, q); }
-  if (seg[0] === 'locations') { mark('locations'); return viewDirectory(view, q); }
-  if (seg[0] === 'location' && seg[1]) { mark('locations'); return viewLocation(view, seg[1]); }
+  if (!seg.length) { mark('home'); return viewHome(view, q); }
+  if (seg[0] === 'search') { mark('home'); return viewHome(view, q); }
+  if (seg[0] === 'med' && seg[1]) { mark('home'); return viewMed(view, seg[1], q); }
+  if (seg[0] === 'results') { mark('home'); return viewMed(view, q.med, q); }
+  if (seg[0] === 'locations' || seg[0] === 'location') { location.hash = '#/'; return; }
   if (seg[0] === 'add') { mark('add'); return viewAdd(view, q); }
-  if (seg[0] === 'scan') { mark('home'); return viewScan(view, q); }
-  if (seg[0] === 'request') { mark('home'); return viewRequest(view, q); }
+  if (seg[0] === 'scan') { mark('scan'); return viewScan(view, q); }
+  if (seg[0] === 'request') { mark('request'); return viewRequest(view, q); }
   if (seg[0] === 'suggest') { mark('add'); return viewSuggest(view, q); }
   if (seg[0] === 'login') { mark('account'); return viewLogin(view, q); }
   if (seg[0] === 'dashboard') { mark('account'); return viewDashboard(view); }
@@ -374,204 +400,98 @@ function footerHTML() {
 }
 
 /* ============ home ============ */
-function heroHTML() {
-  const govOpts = GOVS.map(g => '<option value="' + g + '"' + (g === S.govFilter ? ' selected' : '') + '>' + g + '</option>').join('');
-  return `
+function availCount(medId) {
+  return S.latest.filter(u => u.medicine_id === medId && statusOf(u).rank <= 1).length;
+}
+function medRowHTML(m) {
+  const n = availCount(m.id);
+  return `<a class="res-card" href="#/med/${m.id}" style="color:inherit;display:block">
+    <div class="res-top">
+      <div style="flex:1">
+        <div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div>
+        <div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</div>
+      </div>
+      ${n ? `<span class="pill green">${n} مكان متوفر</span>` : '<span class="pill gray">مفيش بلاغ حديث</span>'}
+    </div>
+  </a>`;
+}
+function viewHome(view, q) {
+  const term = (q && q.q) || '';
+  view.innerHTML = `
   <section class="hero">
     <div class="wrap">
-      <h1>دور على علاجك واعرف متوفر فين قبل ما تتحرك</h1>
-      <p class="lead">ابحث عن الدواء واعرف أماكن توافره وآخر تحديث لحالته.</p>
-      <div class="searchbox">
+      <h1>دوّر على دواك واعرف متوفر فين قبل ما تتحرك</h1>
+      <p class="lead">اكتب اسم الدوا، أو صوّر علبته، وإحنا نوريك الأماكن وآخر تحديث وصلنا.</p>
+      <div class="searchbox" style="grid-template-columns:1fr auto">
         <div class="field">
-          <input class="input" id="homeQ" placeholder="اسم الدواء أو المادة الفعالة… مثال: Glivec أو إيماتينيب" autocomplete="off">
+          <input class="input" id="homeQ" value="${esc(term)}" placeholder="اسم الدواء أو المادة الفعالة… مثال: Glivec" autocomplete="off" style="font-size:17px;padding:15px 18px">
           <div class="suggest hidden" id="homeSug"></div>
         </div>
-        <select class="input" id="homeGov" aria-label="المحافظة">${govOpts}</select>
-        <button class="btn btn-primary" id="homeBtn">ابحث عن الدواء</button>
+        <button class="btn btn-primary" id="homeBtn" style="padding:15px 22px">ابحث</button>
       </div>
-      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <a class="btn btn-ghost btn-sm" href="#/scan" style="background:#fff">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.2"/></svg>
-          أو دوّر بصورة العلبة
-        </a>
-        <span style="font-size:13px;color:var(--muted)">صوّر العلبة أو الروشتة وإحنا نقرا اسم الدواء</span>
+      <div class="homeacts">
+        ${S.settings.showScan ? `<a class="btn btn-navy btn-block cam" href="#/scan">📷 صوّر علبة الدوا</a>` : ''}
+        ${S.settings.showRequests ? `<a class="btn btn-ghost btn-block" href="#/request">عندك كود طلب؟ اعرض الرد</a>` : ''}
       </div>
-      <div class="quick">
-        <a href="#/search"><span class="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span> البحث عن دواء</a>
-        <a href="#/locations"><span class="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></span> الجهات الحكومية</a>
-        <a href="#/suggest"><span class="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span> الإبلاغ عن مكان جديد</a>
-      </div>
+      <div id="homeRes" class="section" style="margin-top:18px"></div>
     </div>
-  </section>`;
-}
-function homeBodyHTML() {
-  const govLocs = S.locations.filter(l => l.governorate === S.govFilter).slice(0, 4);
-  const locCards = govLocs.map(l => `
-    <a class="dir-item" href="#/location/${l.id}" style="color:inherit">
-      <span class="dir-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></span>
-      <span><h3>${esc(l.official_name)}</h3><span class="sub">${esc(TYPES[l.location_type] || 'جهة')} · ${esc(l.area || l.city || l.governorate)}</span></span>
-    </a>`).join('');
-  return `
+  </section>
   <div class="wrap">
     <div class="section">
       <div class="notice">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>
-        <div>المعلومات هنا مبنية على آخر تحديث وصلنا، وممكن تتغير في أي وقت. <b>أكّد مع المكان نفسه قبل ما تسافر.</b> لو الدواء مش متوفر في المكان اللي اخترته، بنوريك أماكن تانية لنفس الدواء ونفس التركيز — مش دواء بديل.</div>
+        <div>المعلومات مبنية على آخر بلاغ وصلنا، وممكن تتغير في أي وقت. <b>أكّد مع المكان نفسه قبل ما تتحرك.</b> المنصة مش بتوصي بدواء بديل.</div>
       </div>
     </div>
-    <div class="section">
-      <div class="grid grid-3">
-        <div class="stat"><b>${S.medicines.length}</b><span>دواء في الدليل</span></div>
-        <div class="stat"><b>${S.locations.length}</b><span>مكان و جهة صرف</span></div>
-        <div class="stat"><b>${S.latest.length}</b><span>تحديث توافر</span></div>
-      </div>
-    </div>
-    <div class="section">
-      <div class="section-head"><h2>إزاي بتشتغل؟</h2></div>
-      <div class="grid grid-3">
-        <div class="card"><span class="pill teal">١</span><h3 style="margin-top:10px;font-size:17px">اختار الدواء</h3><p style="color:var(--muted);font-size:14.5px;margin-top:6px">اكتب الاسم التجاري أو المادة الفعالة، واختار التركيز.</p></div>
-        <div class="card"><span class="pill teal">٢</span><h3 style="margin-top:10px;font-size:17px">اختار الجهة</h3><p style="color:var(--muted);font-size:14.5px;margin-top:6px">التأمين الصحي، نفقة الدولة، المستشفيات الجامعية أو الحكومية.</p></div>
-        <div class="card"><span class="pill teal">٣</span><h3 style="margin-top:10px;font-size:17px">شوف آخر تحديث</h3><p style="color:var(--muted);font-size:14.5px;margin-top:6px">حالة التوافر وتاريخ آخر تحديث، وأماكن تانية لو مش متوفر.</p></div>
-      </div>
-    </div>
-    <div class="section">
-      <div class="section-head"><h2>أماكن في ${esc(S.govFilter)}</h2><a class="more" href="#/locations">كل الأماكن</a></div>
-      <div class="grid grid-2">${locCards || '<div class="card empty">مفيش أماكن مسجلة في المحافظة دي لسه.</div>'}</div>
-    </div>
-    <div class="section">
-      <div class="notice warn">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-top:2px"><path d="M12 9v4M12 17v.01"/><path d="M10.3 3.9 2.5 18a1.8 1.8 0 0 0 1.6 2.7h15.8A1.8 1.8 0 0 0 21.5 18L13.7 3.9a1.9 1.9 0 0 0-3.4 0z"/></svg>
-        <div>المنصة مش بتقدم توصيات دوائية. أي تغيير في الدواء أو البديل لازم يكون بقرار من الطبيب المعالج.</div>
-      </div>
-    </div>
-  </div>`;
-}
-function viewHome(view) {
-  view.innerHTML = heroHTML() + homeBodyHTML() + footerHTML();
-  const input = $('#homeQ'), sug = $('#homeSug');
-  const renderSug = () => {
-    const q = input.value.trim().toLowerCase();
-    if (!q) { sug.classList.add('hidden'); sug.innerHTML = ''; return; }
-    const hits = S.medicines.filter(m => m.brand_name.toLowerCase().includes(q) || m.generic_name.includes(input.value.trim())).slice(0, 6);
-    if (!hits.length) { sug.innerHTML = '<button type="button" data-go="search">مفيش دواء بالاسم ده — دور في كل الأدوية</button>'; sug.classList.remove('hidden'); return; }
-    sug.innerHTML = hits.map(m => `<button type="button" data-med="${m.id}"><b>${esc(m.brand_name)} ${esc(m.strength || '')}</b><span class="meta">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</span></button>`).join('');
-    sug.classList.remove('hidden');
-  };
-  input.addEventListener('input', renderSug);
-  input.addEventListener('focus', renderSug);
-  sug.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.med) location.hash = '#/search?med=' + b.dataset.med;
-    else location.hash = '#/search?q=' + encodeURIComponent(input.value.trim());
-  });
-  const go = () => {
-    const q = input.value.trim();
-    if (q) location.hash = '#/search?q=' + encodeURIComponent(q);
-    else location.hash = '#/search';
-  };
-  $('#homeBtn').addEventListener('click', go);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  $('#homeGov').addEventListener('change', e => { S.govFilter = e.target.value; });
-}
-
-/* ============ search (steps 1 & 2) ============ */
-function stepsHTML(active) {
-  return `<div class="steps">
-    <div class="step ${active === 1 ? 'on' : ''}"><span class="n">1</span> اختار الدواء</div>
-    <div class="step ${active === 2 ? 'on' : ''}"><span class="n">2</span> اختار الجهة</div>
-    <div class="step ${active === 3 ? 'on' : ''}"><span class="n">3</span> النتائج</div>
-  </div>`;
-}
-function viewSearch(view, q) {
-  if (q.med) return step2(view, q.med);
-  const term = (q.q || '').trim();
-  const list = S.medicines.filter(m => !term || m.brand_name.toLowerCase().includes(term.toLowerCase()) || m.generic_name.includes(term));
-  view.innerHTML = `<div class="wrap" style="padding-top:22px">
-    ${stepsHTML(1)}
-    <h1 style="font-size:24px">ابحث عن الدواء</h1>
-    <p style="color:var(--muted);margin-top:6px">اكتب الاسم التجاري أو المادة الفعالة، أو <a href="#/scan">دوّر بصورة العلبة</a>.</p>
-    <div class="field" style="margin-top:16px">
-      <input class="input" id="sq" value="${esc(term)}" placeholder="اسم الدواء أو المادة الفعالة" autocomplete="off">
-    </div>
-    <div id="slist" style="margin-top:16px" class="grid"></div>
-    <div class="section"><div class="notice">مش لاقي الدواء؟ <a href="#/suggest">قولنا اسمه</a> وهنضيفه للدليل.</div></div>
   </div>${footerHTML()}`;
+
+  const input = $('#homeQ'), res = $('#homeRes');
   const draw = () => {
-    const t = $('#sq').value.trim();
-    const rows = S.medicines.filter(m => !t || m.brand_name.toLowerCase().includes(t.toLowerCase()) || m.generic_name.includes(t));
-    $('#slist').innerHTML = rows.length ? rows.map(m => `
-      <a class="res-card" href="#/search?med=${m.id}" style="color:inherit;display:block">
-        <div class="res-top">
-          <div style="flex:1">
-            <div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div>
-            <div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</div>
-          </div>
-          <span class="pill navy">${esc(m.strength || '—')}</span>
-        </div>
-      </a>`).join('') : '<div class="card empty"><h3>مفيش دواء بالاسم ده</h3><p>جرّب اسم تجاري أو المادة الفعالة.</p></div>';
+    const t = input.value.trim().toLowerCase();
+    const rows = medsVisible().filter(m => !t || m.brand_name.toLowerCase().includes(t) || m.generic_name.toLowerCase().includes(t) || (m.strength || '').includes(t)).slice(0, 8);
+    if (!input.value.trim()) { res.innerHTML = `<div class="section-head"><h2>الأدوية في الدليل</h2></div><div class="grid">${medsVisible().slice(0, 6).map(medRowHTML).join('')}</div>`; return; }
+    res.innerHTML = rows.length
+      ? `<div class="grid">${rows.map(medRowHTML).join('')}</div>`
+      : `<div class="card empty"><h3>مفيش دواء بالاسم ده في الدليل</h3>
+          <p>ابعت صورة العلبة لفريق الموقع، أو اقترح إضافة الدواء.</p>
+          <div class="res-actions" style="justify-content:center">
+            <a class="btn btn-primary btn-sm" href="#/scan">ابعت صورة العلبة</a>
+            <a class="btn btn-ghost btn-sm" href="#/suggest">اقترح دواء أو مكان</a>
+          </div></div>`;
+  };
+  input.addEventListener('input', draw);
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const t = input.value.trim().toLowerCase();
+    const first = medsVisible().find(m => m.brand_name.toLowerCase().includes(t) || m.generic_name.toLowerCase().includes(t));
+    if (first) location.hash = '#/med/' + first.id;
+  });
+  $('#homeBtn').onclick = () => {
+    const t = input.value.trim().toLowerCase();
+    const first = medsVisible().find(m => !t || m.brand_name.toLowerCase().includes(t) || m.generic_name.toLowerCase().includes(t));
+    if (first) location.hash = '#/med/' + first.id; else draw();
   };
   draw();
-  $('#sq').addEventListener('input', draw);
-}
-function step2(view, medId) {
-  const m = medById(medId);
-  if (!m) { location.hash = '#/search'; return; }
-  const locs = S.locations.filter(l => l.governorate === S.govFilter);
-  view.innerHTML = `<div class="wrap" style="padding-top:22px">
-    ${stepsHTML(2)}
-    <div class="card" style="display:flex;gap:12px;align-items:center">
-      <div style="flex:1"><div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div><div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</div></div>
-      <a class="btn btn-ghost btn-sm" href="#/search">تغيير</a>
-    </div>
-    <h2 style="font-size:20px;margin-top:22px">اختار الجهة اللي بتتعامل معاها</h2>
-    <div class="chips" id="authChips" style="margin-top:12px">
-      ${AUTH_TYPES.map((a, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-auth="${a.k}">${a.label}</button>`).join('')}
-    </div>
-    <div class="section">
-      <label class="lbl" for="locSel">لو عارف المكان بالتحديد (اختياري)</label>
-      <select class="input" id="locSel">
-        <option value="">كل الأماكن في ${esc(S.govFilter)}</option>
-        ${locs.map(l => `<option value="${l.id}">${esc(l.official_name)} — ${esc(l.area || l.city || '')}</option>`).join('')}
-      </select>
-      <label class="lbl" for="govSel" style="margin-top:14px">المحافظة</label>
-      <select class="input" id="govSel">${GOVS.map(g => `<option ${g === S.govFilter ? 'selected' : ''}>${g}</option>`).join('')}</select>
-    </div>
-    <button class="btn btn-primary btn-block" id="goRes" style="margin-top:6px">اعرض النتائج</button>
-    <div class="section"><div class="notice">لو المكان اللي بتتعامل معاه مش موجود في القائمة، <a href="#/suggest">اقترح إضافته</a>.</div></div>
-  </div>${footerHTML()}`;
-  let auth = 'all';
-  $('#authChips').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    $$('#authChips .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); auth = b.dataset.auth;
-  });
-  $('#govSel').addEventListener('change', e => {
-    S.govFilter = e.target.value;
-    const l2 = S.locations.filter(l => l.governorate === S.govFilter);
-    $('#locSel').innerHTML = `<option value="">كل الأماكن في ${esc(S.govFilter)}</option>` + l2.map(l => `<option value="${l.id}">${esc(l.official_name)} — ${esc(l.area || l.city || '')}</option>`).join('');
-  });
-  $('#goRes').addEventListener('click', () => {
-    location.hash = '#/results?' + qs({ med: medId, auth, loc: $('#locSel').value, gov: $('#govSel').value });
-  });
+  if (term) input.focus();
 }
 
-/* ============ results ============ */
-function viewResults(view, q) {
-  const m = medById(q.med);
-  if (!m) { location.hash = '#/search'; return; }
-  const gov = q.gov || S.govFilter;
-  let locs = S.locations.filter(l => l.governorate === gov);
-  if (q.auth && q.auth !== 'all') locs = locs.filter(l => l.location_type === q.auth);
-  if (q.loc) locs = S.locations.filter(l => l.id === q.loc);
-  const rows = locs.map(l => ({ loc: l, u: latestFor(m.id, l.id) })).map(r => ({ ...r, st: statusOf(r.u) }))
+/* ============ medicine page ============ */
+function viewMed(view, medId, q) {
+  const m = medById(medId);
+  if (!m) { location.hash = '#/'; return; }
+  const gov = (q && q.gov) || S.govFilter;
+  const rows = locsVisible().filter(l => l.governorate === gov)
+    .map(l => ({ loc: l, u: latestFor(m.id, l.id) }))
+    .map(r => ({ ...r, st: statusOf(r.u) }))
     .sort((a, b) => a.st.rank - b.st.rank);
-  const avail = rows.filter(r => r.st.rank <= 1);
-  const others = rows.filter(r => r.st.rank > 1);
-  const card = r => `
-    <div class="res-card">
+  const group = ch => rows.filter(r => (r.loc.channel || 'gov') === ch);
+  const mapURL = l => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.official_name, l.area, l.city, l.governorate, 'مصر'].filter(Boolean).join(' '));
+  const card = r => `<div class="res-card">
       <div class="res-top">
         <div style="flex:1">
           <div class="res-title">${esc(r.loc.official_name)}</div>
           <div class="res-sub">${esc(TYPES[r.loc.location_type] || 'جهة')} · ${esc(r.loc.area || r.loc.city || '')} · ${esc(r.loc.governorate)}</div>
+          ${r.loc.address_detail ? `<div class="addr">📍 ${esc(r.loc.address_detail)}</div>` : ''}
         </div>
         <span class="pill ${r.st.cls}">${r.st.label}</span>
       </div>
@@ -579,129 +499,65 @@ function viewResults(view, q) {
         ${r.u ? `<span>آخر تحديث: ${esc(timeAgo(r.u.created_at))} (${esc(dateFmt(r.u.created_at))})</span>` : '<span>مفيش بلاغ توافر مسجل</span>'}
         ${r.u && r.u.verification_status === 'verified' ? '<span class="verified-badge">✓ موثّق</span>' : ''}
         ${r.u && r.u.verification_status === 'community' ? '<span class="pill gray">بلاغ غير موثّق</span>' : ''}
-        ${r.u && r.u.source_role ? `<span class="pill navy">${esc((ROLES.find(x => x.k === r.u.source_role) || {}).label || '')}</span>` : ''}
+        ${r.loc.is_demo ? '<span class="pill navy">مكان تجريبي</span>' : ''}
       </div>
       <div class="res-actions">
-        <a class="btn btn-ghost btn-sm" href="#/location/${r.loc.id}">عرض تفاصيل المكان</a>
-        <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: m.id, loc: r.loc.id, status: 'out' })}">إبلاغ عن عدم التوفر</a>
-        <a class="btn btn-primary btn-sm" href="#/add?${qs({ med: m.id, loc: r.loc.id, status: 'available' })}">تأكيد التوفر</a>
+        <a class="btn btn-ghost btn-sm" href="${mapURL(r.loc)}" target="_blank" rel="noopener">📍 الخريطة</a>
+        <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: m.id, loc: r.loc.id, status: 'available' })}">أكّد التوفر</a>
+        <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: m.id, loc: r.loc.id, status: 'out' })}">مش متوفر</a>
       </div>
     </div>`;
-  view.innerHTML = `<div class="wrap" style="padding-top:22px">
-    ${stepsHTML(3)}
-    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <div style="flex:1;min-width:200px">
-        <div class="res-title">${esc(m.brand_name)} ${esc(m.strength || '')}</div>
-        <div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')} · ${esc(gov)}${q.auth && q.auth !== 'all' ? ' · ' + esc((AUTH_TYPES.find(a => a.k === q.auth) || {}).label || '') : ''}</div>
-      </div>
-      <a class="btn btn-ghost btn-sm" href="#/search?med=${m.id}">تغيير البحث</a>
-    </div>
-    ${avail.length ? `<div class="section"><div class="section-head"><h2>أماكن فيها الدواء (${avail.length})</h2></div><div class="res">${avail.map(card).join('')}</div></div>` : ''}
-    ${others.length ? `<div class="section"><div class="section-head"><h2>${avail.length ? 'أماكن تانية' : 'نتيجة البحث'} (${others.length})</h2></div><div class="res">${others.map(card).join('')}</div></div>` : ''}
-    ${!rows.length ? `<div class="card empty"><h3>ملقيناش بيانات مؤكدة عن توافر الدواء حالياً.</h3>
-      <p>جرّب محافظة تانية، أو اقترح مكان جديد، أو اطلب مننا نتابع الدواء ده.</p>
-      <div class="res-actions" style="justify-content:center">
-        <a class="btn btn-ghost btn-sm" href="#/results?${qs({ med: m.id, gov: 'القاهرة' })}">بحث في محافظة تانية</a>
-        <a class="btn btn-ghost btn-sm" href="#/suggest?${qs({ med: m.brand_name })}">اقترح مكان</a>
-        <a class="btn btn-primary btn-sm" href="#/add?${qs({ med: m.id })}">أضف معلومة</a>
-      </div></div>` : ''}
-    <div class="section"><div class="notice warn">الحالة مبنية على آخر بلاغ، ومش ضمان لحظي. أكّد بالتليفون أو من المكان نفسه قبل ما تتحرك.</div></div>
-  </div>${footerHTML()}`;
-}
-
-/* ============ directory ============ */
-function viewDirectory(view, q) {
-  const gov = q.gov || S.govFilter;
-  let type = q.type || 'all', term = q.q || '';
-  const draw = () => {
-    let rows = S.locations.filter(l => l.governorate === gov);
-    if (type !== 'all') rows = rows.filter(l => l.location_type === type);
-    if (term) rows = rows.filter(l => l.official_name.includes(term) || (l.area || '').includes(term) || (l.city || '').includes(term));
-    $('#dirList').innerHTML = rows.length ? rows.map(l => {
-      const ups = S.latest.filter(u => u.location_id === l.id);
-      return `<a class="dir-item" href="#/location/${l.id}" style="color:inherit">
-        <span class="dir-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></span>
-        <span style="flex:1">
-          <h3>${esc(l.official_name)}</h3>
-          <span class="sub">${esc(TYPES[l.location_type] || 'جهة')} · ${esc(l.area || l.city || '')} · ${ups.length} دواء مسجل</span>
-        </span>
-        ${l.verification_status === 'verified' ? '<span class="verified-badge">✓ موثّق</span>' : '<span class="pill gray">غير موثّق</span>'}
-      </a>`;
-    }).join('') : '<div class="card empty"><h3>مفيش أماكن مطابقة</h3><p>جرّب محافظة تانية أو <a href="#/suggest">اقترح مكان جديد</a>.</p></div>';
+  const section = (ch, title, sub, emptyMsg) => {
+    const list = group(ch.k);
+    return `<div class="chgroup">
+      <div class="section-head"><h2>${title}${list.length ? ' (' + list.length + ')' : ''}</h2></div>
+      <div class="chsub">${sub}</div>
+      ${list.length ? `<div class="res" style="margin-top:10px">${list.map(card).join('')}</div>`
+        : `<div class="card empty" style="margin-top:10px"><p>${emptyMsg}</p></div>`}
+    </div>`;
   };
-  view.innerHTML = `<div class="wrap" style="padding-top:22px">
-    <h1 style="font-size:24px">دليل الجهات وأماكن الصرف</h1>
-    <p style="color:var(--muted);margin-top:6px">مستشفيات حكومية وجامعية، مراكز أورام، تأمين صحي، وجهات أخرى.</p>
-    <div class="card" style="margin-top:16px">
-      <div class="form-row two">
-        <div><label class="lbl">المحافظة</label><select class="input" id="dGov">${GOVS.map(g => `<option ${g === gov ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
-        <div><label class="lbl">بحث بالاسم أو المنطقة</label><input class="input" id="dQ" value="${esc(term)}" placeholder="مثال: الشاطبي"></div>
+  const govRows = group('gov');
+  const govAvail = govRows.filter(r => r.st.rank <= 1);
+  view.innerHTML = `<div class="wrap" style="padding-top:18px;max-width:860px">
+    <a href="#/" style="font-size:14px;font-weight:600">→ بحث جديد</a>
+    <div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div class="res-title" style="font-size:21px">${esc(m.brand_name)} ${esc(m.strength || '')}</div>
+        <div class="res-sub">${esc(m.generic_name)} · ${esc(m.dosage_form || '')}</div>
       </div>
-      <div class="chips" id="dTypes" style="margin-top:14px">
-        <button class="chip ${type === 'all' ? 'on' : ''}" data-type="all">الكل</button>
-        ${Object.entries(TYPES).map(([k, v]) => `<button class="chip ${type === k ? 'on' : ''}" data-type="${k}">${v}</button>`).join('')}
+      <select class="input" id="govSel" style="max-width:170px">${GOVS.map(g => `<option ${g === gov ? 'selected' : ''}>${g}</option>`).join('')}</select>
+    </div>
+    <div class="section" style="margin-top:14px">
+      <div class="notice ${govAvail.length ? '' : 'warn'}">
+        <div>${govAvail.length
+          ? `<b>الدوا متوفر في ${govAvail.length} جهة حكومية</b> حسب آخر بلاغ. راجع التفاصيل تحت وأكّد قبل ما تتحرك.`
+          : `<b>مفيش بلاغ حديث إن الدوا متوفر في جهة حكومية في ${esc(gov)}.</b> شوف البدائل تحت، أو ابعت صورة العلبة للفريق يسأل لك.`}</div>
       </div>
     </div>
-    <div class="grid" id="dirList" style="margin-top:16px"></div>
-    <div class="section"><div class="notice">مش لاقي مكان؟ <a href="#/suggest">اقترح إضافته</a> وهنراجعه.</div></div>
-  </div>${footerHTML()}`;
-  draw();
-  $('#dGov').addEventListener('change', e => { location.hash = '#/locations?' + qs({ gov: e.target.value, type, q: term }); });
-  $('#dQ').addEventListener('input', e => { term = e.target.value; draw(); });
-  $('#dTypes').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    $$('#dTypes .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); type = b.dataset.type; draw();
-  });
-}
-
-/* ============ location profile ============ */
-function viewLocation(view, id) {
-  const l = locById(id);
-  if (!l) { view.innerHTML = '<div class="wrap"><div class="empty"><h3>المكان مش موجود</h3><a href="#/locations" class="btn btn-ghost">كل الأماكن</a></div></div>'; return; }
-  const rows = S.latest.filter(u => u.location_id === l.id).map(u => ({ u, st: statusOf(u), m: medById(u.medicine_id) })).filter(r => r.m)
-    .sort((a, b) => a.st.rank - b.st.rank);
-  view.innerHTML = `<div class="wrap" style="padding-top:22px">
-    <a href="#/locations" style="font-size:14px;font-weight:600">→ كل الأماكن</a>
-    <div class="card" style="margin-top:12px">
-      <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
-        <div style="flex:1;min-width:220px">
-          <h1 style="font-size:23px">${esc(l.official_name)}</h1>
-          <p style="color:var(--muted);margin-top:6px">${esc(TYPES[l.location_type] || 'جهة')} · ${esc(l.area || l.city || '')} · ${esc(l.governorate)}</p>
-          ${l.address ? `<p style="color:var(--muted);font-size:14px;margin-top:4px">${esc(l.address)}</p>` : ''}
+    ${section({ k: 'gov' }, 'الجهة الحكومية', 'نفقة الدولة · التأمين الصحي · مستشفيات جامعية وحكومية · مراكز أورام', 'مفيش جهات حكومية مسجلة في المحافظة دي لسه.')}
+    <div class="section-head" style="margin-top:26px"><h2>بدائل</h2></div>
+    ${section({ k: 'charity' }, 'جمعية أو مؤسسة خيرية', 'جهات بتساعد في توفير الدوا', 'مفيش جمعيات مسجلة في المحافظة دي لسه.')}
+    ${section({ k: 'private' }, 'صيدليات خاصة', 'شراء على النفقة الشخصية — ممكن يكون متوفر', 'مفيش صيدليات مسجلة في المحافظة دي لسه.')}
+    <div class="section" style="margin-top:22px">
+      <div class="card">
+        <h2 style="font-size:17px">مش لاقي الدوا؟</h2>
+        <p style="color:var(--muted);font-size:14.5px;margin-top:6px">ابعت صورة علبة الدوا لفريق الموقع، وهنرد عليك بالمتوفر. من غير اسم ولا رقم — الرد بيوصلك بكود طلب.</p>
+        <div class="res-actions" style="margin-top:12px">
+          <a class="btn btn-primary btn-sm" href="#/scan">📷 ابعت صورة العلبة</a>
+          ${S.settings.showContribute ? `<a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: m.id })}">أضف معلومة عن توفر</a>` : ''}
         </div>
-        ${l.verification_status === 'verified' ? '<span class="verified-badge">✓ بيانات المكان موثّقة</span>' : '<span class="pill gray">بيانات المكان غير موثّقة</span>'}
-      </div>
-      <div class="res-actions">
-        <a class="btn btn-primary btn-sm" href="#/add?loc=${l.id}">أضف معلومة عن المكان ده</a>
       </div>
     </div>
-    <div class="section">
-      <div class="section-head"><h2>الأدوية المسجلة هنا (${rows.length})</h2></div>
-      <div class="res">
-        ${rows.length ? rows.map(r => `<div class="res-card">
-          <div class="res-top">
-            <div style="flex:1">
-              <div class="res-title">${esc(r.m.brand_name)} ${esc(r.m.strength || '')}</div>
-              <div class="res-sub">${esc(r.m.generic_name)} · ${esc(r.m.dosage_form || '')}</div>
-            </div>
-            <span class="pill ${r.st.cls}">${r.st.label}</span>
-          </div>
-          <div class="res-meta"><span>آخر تحديث: ${esc(timeAgo(r.u.created_at))}</span>${r.u.verification_status === 'verified' ? '<span class="verified-badge">✓ موثّق</span>' : '<span class="pill gray">بلاغ غير موثّق</span>'}</div>
-          <div class="res-actions">
-            <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: r.m.id, loc: l.id, status: 'available' })}">أكّد التوفر</a>
-            <a class="btn btn-ghost btn-sm" href="#/add?${qs({ med: r.m.id, loc: l.id, status: 'out' })}">قول إنه خلص</a>
-          </div>
-        </div>`).join('') : '<div class="card empty"><h3>مفيش أدوية مسجلة في المكان ده</h3><p>كن أول واحد يضيف معلومة.</p></div>'}
-      </div>
-    </div>
+    <div class="section"><div class="notice warn">الحالة مبنية على آخر بلاغ ومش ضمان لحظي. أكّد بالتليفون أو من المكان نفسه قبل ما تتحرك.</div></div>
   </div>${footerHTML()}`;
+  $('#govSel').onchange = e => { S.govFilter = e.target.value; location.hash = '#/med/' + m.id + '?' + qs({ gov: e.target.value }); };
 }
 
 /* ============ add availability (public) ============ */
 function viewAdd(view, q) {
   const preMed = q.med || '', preLoc = q.loc || '', preStatus = q.status || '';
   const locOpts = GOVS.map(g => {
-    const ls = S.locations.filter(l => l.governorate === g);
+    const ls = S.locations.filter(l => l.governorate === g && l.is_visible !== false);
     if (!ls.length) return '';
     return `<optgroup label="${g}">` + ls.map(l => `<option value="${l.id}" ${preLoc === l.id ? 'selected' : ''}>${esc(l.official_name)}</option>`).join('') + '</optgroup>';
   }).join('');
@@ -781,6 +637,7 @@ function viewAdd(view, q) {
       medicine_id: medId, location_id: locId, status: st, source_role: role,
       note: $('#fNote').value.trim() || null,
       verification_status: approved ? 'verified' : 'community',
+      is_approved: !!approved,
       contributor_id: approved ? S.session.user.id : null
     };
     const { error } = await sb.from('availability_updates').insert(payload);
@@ -794,7 +651,7 @@ function viewAdd(view, q) {
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
         </div>
         <h1 style="font-size:22px">وصلت المعلومة، شكراً</h1>
-        <p style="color:var(--muted);margin-top:8px">${esc(m.brand_name)} ${esc(m.strength || '')} في ${esc(l.official_name)}: <b>${st === 'available' ? 'متوفر' : 'غير متوفر'}</b>${approved ? '' : ' — وهتظهر كبلاغ غير موثّق لحد المراجعة.'}</p>
+        <p style="color:var(--muted);margin-top:8px">${esc(m.brand_name)} ${esc(m.strength || '')} في ${esc(l.official_name)}: <b>${st === 'available' ? 'متوفر' : 'غير متوفر'}</b>${approved ? '' : ' — وهتظهر للمرضى بعد ما الفريق يراجعها.'}</p>
         <div class="res-actions" style="justify-content:center;margin-top:16px">
           <a class="btn btn-primary btn-sm" href="#/results?${qs({ med: m.id, loc: l.id, gov: l.governorate })}">شوف النتيجة</a>
           <a class="btn btn-ghost btn-sm" href="#/add">أضف معلومة تانية</a>
@@ -961,10 +818,11 @@ async function viewAdmin(view, q) {
   if (!S.profile) { const { data } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle(); S.profile = data; }
   if (!S.profile || S.profile.role !== 'admin') { view.innerHTML = '<div class="wrap"><div class="empty"><h3>الصفحة دي للأدمن</h3><a class="btn btn-ghost" href="#/">الرئيسية</a></div></div>'; return; }
   const tab = q.tab || 'overview';
-  const tabs = [['overview', 'نظرة عامة'], ['reports', 'بلاغات تحتاج مراجعة'], ['suggestions', 'أماكن مقترحة'], ['contributors', 'المساهمين'], ['medicines', 'الأدوية'], ['photos', 'طلبات الصور'], ['locations', 'الأماكن']];
+  const tabs = [['overview', 'نظرة عامة'], ['reports', 'بلاغات ومراجعة'], ['suggestions', 'أماكن مقترحة'], ['medicines', 'الأدوية'], ['locations', 'الأماكن والعناوين'], ['photos', 'طلبات الصور'], ['settings', 'إعدادات الموقع'], ['contributors', 'المساهمون']];
   view.innerHTML = `<div class="wrap" style="padding-top:22px">
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <div style="flex:1"><h1 style="font-size:23px">لوحة الأدمن</h1><p style="color:var(--muted);margin-top:4px">${esc(S.session.user.email || '')}</p></div>
+      <a class="btn btn-ghost btn-sm" href="#/">الموقع</a>
       <button class="btn btn-ghost btn-sm" id="lo">خروج</button>
     </div>
     <div class="atabs">${tabs.map(([k, v]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${v}</button>`).join('')}</div>
@@ -973,48 +831,66 @@ async function viewAdmin(view, q) {
   $('#lo').onclick = async () => { await sb.auth.signOut(); S.session = null; S.profile = null; paintAccount(); location.hash = '#/'; };
   $$('.atabs button').forEach(b => b.onclick = () => { location.hash = '#/admin?tab=' + b.dataset.tab; });
   const body = $('#adminBody');
+
   if (tab === 'overview') {
     const { data: sug } = await sb.from('location_suggestions').select('*').eq('review_status', 'pending');
-    const { data: com } = await sb.from('availability_updates').select('*').eq('verification_status', 'community');
-    const { data: prof } = await sb.from('profiles').select('*');
-    const { data: ph } = await sb.from('photo_requests').select('id').eq('status', 'new');
-    const expired = S.latest.filter(u => u.status === 'available' && hoursSince(u.created_at) > S.settings.expire).length;
+    const { data: au } = await sb.from('availability_updates').select('id,is_approved,verification_status');
+    const { data: ph } = await sb.from('photo_requests').select('id,status');
+    const pending = (au || []).filter(u => !u.is_approved && u.verification_status !== 'rejected').length;
+    const follow = (ph || []).filter(p => p.status === 'followup').length;
+    const newReq = (ph || []).filter(p => p.status === 'new').length;
+    const hidden = S.locations.filter(l => l.is_visible === false).length + S.medicines.filter(m => m.is_visible === false).length;
     body.innerHTML = `<div class="grid grid-3">
+      <div class="stat"><b>${pending}</b><span>بلاغ مستني موافقتك</span></div>
+      <div class="stat"><b>${(sug || []).length}</b><span>مكان مقترح للمراجعة</span></div>
+      <div class="stat"><b>${newReq + follow}</b><span>طلب صورة محتاج رد</span></div>
       <div class="stat"><b>${S.locations.length}</b><span>مكان مسجل</span></div>
       <div class="stat"><b>${S.medicines.length}</b><span>دواء في الدليل</span></div>
-      <div class="stat"><b>${S.latest.length}</b><span>تحديث توافر</span></div>
-      <div class="stat"><b>${(com || []).length}</b><span>بلاغ غير موثّق</span></div>
-      <div class="stat"><b>${(sug || []).length}</b><span>مكان مقترح للمراجعة</span></div>
-      <div class="stat"><b>${(ph || []).length}</b><span>طلب صورة جديد</span></div>
-      <div class="stat"><b>${expired}</b><span>تحديث منتهي</span></div>
+      <div class="stat"><b>${hidden}</b><span>عنصر مخفي عن المرضى</span></div>
     </div>
-    <div class="section"><div class="notice">مراجعة البلاغات بتخليها «موثّقة» وبتظهر للمرضى بعلامة ✓. رفض البلاغ بيخفيه من النتائج.</div></div>`;
+    <div class="section"><div class="notice">أي بلاغ جديد من المستخدمين مش بيظهر للمرضى غير لما توافق عليه من «بلاغات ومراجعة». تقدر تخفي أو تظهر أي دواء أو مكان من تبويباتهم.</div></div>
+    <div class="section"><div class="section-head"><h2>اللي ظاهر للمرضى دلوقتي</h2></div>
+      <div class="grid grid-3">
+        <div class="stat"><b>${S.settings.showScan ? 'ظاهر' : 'مخفي'}</b><span>البحث بالصورة</span></div>
+        <div class="stat"><b>${S.settings.showRequests ? 'ظاهر' : 'مخفي'}</b><span>طلبات الصور والكود</span></div>
+        <div class="stat"><b>${S.settings.showContribute ? 'ظاهر' : 'مخفي'}</b><span>إضافة معلومة من المرضى</span></div>
+      </div>
+      <div class="res-actions" style="margin-top:12px"><a class="btn btn-ghost btn-sm" href="#/admin?tab=settings">تغيير من إعدادات الموقع</a></div>
+    </div>`;
   }
+
   if (tab === 'reports') {
-    const { data } = await sb.from('availability_updates').select('*').eq('verification_status', 'community').order('created_at', { ascending: false }).limit(60);
-    body.innerHTML = `<div class="card"><table class="tbl"><thead><tr><th>الدواء</th><th>المكان</th><th>الحالة</th><th>الدور</th><th>الوقت</th><th></th></tr></thead><tbody>
-      ${(data || []).length ? (data || []).map(u => `<tr>
-        <td>${esc((medById(u.medicine_id) || {}).brand_name || '—')}</td>
-        <td>${esc((locById(u.location_id) || {}).official_name || '—')}</td>
-        <td>${u.status === 'available' ? 'متوفر' : 'غير متوفر'}</td>
-        <td>${esc((ROLES.find(r => r.k === u.source_role) || {}).label || '')}</td>
-        <td>${esc(timeAgo(u.created_at))}</td>
-        <td style="white-space:nowrap"><button class="btn btn-primary btn-sm" data-ver="${u.id}">توثيق</button> <button class="btn btn-ghost btn-sm" data-rej="${u.id}">رفض</button></td>
-      </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted)">مفيش بلاغات مستنية مراجعة</td></tr>'}
-    </tbody></table></div>`;
-    $$('[data-ver]').forEach(b => b.onclick = async () => {
-      b.disabled = true;
-      const { error } = await sb.from('availability_updates').update({ verification_status: 'verified' }).eq('id', b.dataset.ver);
-      if (error) { toast('خطأ: ' + error.message); b.disabled = false; return; }
-      await loadCore(); toast('تم التوثيق'); viewAdmin(view, { tab: 'reports' });
-    });
-    $$('[data-rej]').forEach(b => b.onclick = async () => {
-      b.disabled = true;
-      const { error } = await sb.from('availability_updates').update({ verification_status: 'rejected' }).eq('id', b.dataset.rej);
-      if (error) { toast('خطأ: ' + error.message); b.disabled = false; return; }
-      await loadCore(); toast('تم الرفض'); viewAdmin(view, { tab: 'reports' });
-    });
+    const { data } = await sb.from('availability_updates').select('*').order('created_at', { ascending: false }).limit(80);
+    const rows = data || [];
+    const pending = rows.filter(u => !u.is_approved && u.verification_status !== 'rejected');
+    const done = rows.filter(u => u.is_approved || u.verification_status === 'rejected').slice(0, 25);
+    const line = u => `<tr>
+      <td>${esc((medById(u.medicine_id) || {}).brand_name || '—')}</td>
+      <td>${esc((locById(u.location_id) || {}).official_name || '—')}</td>
+      <td>${u.status === 'available' ? 'متوفر' : 'غير متوفر'}</td>
+      <td>${esc((ROLES.find(r => r.k === u.source_role) || {}).label || '')}</td>
+      <td>${esc(timeAgo(u.created_at))}</td>
+      <td style="white-space:nowrap">${u.verification_status === 'rejected' ? '<span class="pill red">مرفوض</span>' : u.is_approved ? '<span class="pill green">منشور</span>' : `<button class="btn btn-primary btn-sm" data-ok="${u.id}">موافقة ونشر</button> <button class="btn btn-ghost btn-sm" data-ver="${u.id}">نشر + توثيق ✓</button> <button class="btn btn-ghost btn-sm" data-rej="${u.id}">رفض</button>`}</td>
+    </tr>`;
+    body.innerHTML = `<div class="card">
+      <p style="color:var(--muted);font-size:14px">البلاغات اللي مستنية موافقتك مش ظاهرة للمرضى. «موافقة ونشر» بيظهرها كبلاغ غير موثّق، و«نشر + توثيق» بيظهرها بعلامة ✓.</p>
+      <table class="tbl" style="margin-top:12px"><thead><tr><th>الدواء</th><th>المكان</th><th>الحالة</th><th>الدور</th><th>الوقت</th><th></th></tr></thead><tbody>
+      ${pending.length ? pending.map(line).join('') : '<tr><td colspan="6" style="color:var(--muted)">مفيش بلاغات مستنية موافقة</td></tr>'}
+      </tbody></table></div>
+      <div class="card" style="margin-top:12px"><div class="section-head"><h2 style="font-size:16px">آخر البلاغات المنشورة</h2></div>
+      <table class="tbl"><thead><tr><th>الدواء</th><th>المكان</th><th>الحالة</th><th>الدور</th><th>الوقت</th><th></th></tr></thead><tbody>
+      ${done.length ? done.map(line).join('') : '<tr><td colspan="6" style="color:var(--muted)">—</td></tr>'}
+      </tbody></table></div>`;
+    const upd = async (id, patch, msg) => {
+      const { error } = await sb.from('availability_updates').update(patch).eq('id', id);
+      if (error) { toast('خطأ: ' + error.message); return; }
+      await loadCore(); toast(msg); viewAdmin(view, { tab: 'reports' });
+    };
+    $$('[data-ok]').forEach(b => b.onclick = () => upd(b.dataset.ok, { is_approved: true }, 'اتنشر'));
+    $$('[data-ver]').forEach(b => b.onclick = () => upd(b.dataset.ver, { is_approved: true, verification_status: 'verified' }, 'اتنشر واتوثّق'));
+    $$('[data-rej]').forEach(b => b.onclick = () => upd(b.dataset.rej, { verification_status: 'rejected', is_approved: false }, 'اترفض'));
   }
+
   if (tab === 'suggestions') {
     const { data } = await sb.from('location_suggestions').select('*').order('created_at', { ascending: false }).limit(60);
     body.innerHTML = `<div class="card"><table class="tbl"><thead><tr><th>المكان</th><th>المحافظة</th><th>الدواء</th><th>الحالة</th><th>المراجعة</th><th></th></tr></thead><tbody>
@@ -1030,7 +906,8 @@ async function viewAdmin(view, q) {
     $$('[data-app]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       const s = (data || []).find(x => x.id === b.dataset.app);
-      const { error } = await sb.from('locations').insert({ official_name: s.suggested_name, governorate: s.governorate, city: s.city, area: s.area, location_type: s.location_type || 'other', verification_status: 'verified' });
+      const ch = s.location_type === 'pharmacy' ? 'private' : s.location_type === 'charity' ? 'charity' : 'gov';
+      const { error } = await sb.from('locations').insert({ official_name: s.suggested_name, governorate: s.governorate, city: s.city, area: s.area, location_type: s.location_type || 'other', channel: ch, verification_status: 'verified' });
       if (error) { toast('خطأ: ' + error.message); b.disabled = false; return; }
       await sb.from('location_suggestions').update({ review_status: 'approved' }).eq('id', s.id);
       await loadCore(); toast('اتضاف المكان'); viewAdmin(view, { tab: 'suggestions' });
@@ -1041,57 +918,142 @@ async function viewAdmin(view, q) {
       toast('تم الرفض'); viewAdmin(view, { tab: 'suggestions' });
     });
   }
-  if (tab === 'contributors') {
-    const { data } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
-    body.innerHTML = `<div class="card"><table class="tbl"><thead><tr><th>الإيميل</th><th>الدور</th><th>الحالة</th><th>المكان</th><th></th></tr></thead><tbody>
-      ${(data || []).length ? (data || []).map(p => `<tr>
-        <td>${esc(p.email || '—')}</td><td>${esc(p.role === 'admin' ? 'أدمن' : 'مساهم')}</td>
-        <td><span class="pill ${p.approval_status === 'approved' ? 'green' : p.approval_status === 'suspended' ? 'red' : 'orange'}">${p.approval_status === 'approved' ? 'موثّق' : p.approval_status === 'suspended' ? 'موقوف' : 'مستني'}</span></td>
-        <td>${esc((locById(p.affiliated_location_id) || {}).official_name || '—')}</td>
-        <td style="white-space:nowrap">${p.approval_status !== 'approved' ? `<button class="btn btn-primary btn-sm" data-appr="${p.id}">موافقة</button>` : ''} ${p.approval_status !== 'suspended' && p.role !== 'admin' ? `<button class="btn btn-ghost btn-sm" data-susp="${p.id}">إيقاف</button>` : ''}</td>
-      </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted)">مفيش مساهمين</td></tr>'}
-    </tbody></table></div>`;
-    $$('[data-appr]').forEach(b => b.onclick = async () => { await sb.from('profiles').update({ approval_status: 'approved' }).eq('id', b.dataset.appr); toast('تمت الموافقة'); viewAdmin(view, { tab: 'contributors' }); });
-    $$('[data-susp]').forEach(b => b.onclick = async () => { await sb.from('profiles').update({ approval_status: 'suspended' }).eq('id', b.dataset.susp); toast('تم الإيقاف'); viewAdmin(view, { tab: 'contributors' }); });
-  }
+
   if (tab === 'medicines') {
     body.innerHTML = `<div class="card">
+      <div class="section-head"><h2 style="font-size:16px" id="medFormTitle">إضافة دواء</h2></div>
       <div class="form-row two">
         <div><label class="lbl">الاسم التجاري</label><input class="input" id="mB" placeholder="مثال: Glivec"></div>
         <div><label class="lbl">المادة الفعالة</label><input class="input" id="mG" placeholder="مثال: إيماتينيب"></div>
         <div><label class="lbl">التركيز</label><input class="input" id="mS" placeholder="مثال: 400 مجم"></div>
         <div><label class="lbl">الشكل الدوائي</label><input class="input" id="mF" placeholder="أقراص / فيال"></div>
       </div>
-      <button class="btn btn-primary btn-sm" id="mAdd" style="margin-top:14px">إضافة دواء</button>
+      <div class="res-actions" style="margin-top:12px">
+        <button class="btn btn-primary btn-sm" id="mAdd">إضافة دواء</button>
+        <button class="btn btn-ghost btn-sm hidden" id="mCancel">إلغاء التعديل</button>
+      </div>
     </div>
-    <div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>الدواء</th><th>المادة الفعالة</th><th>التركيز</th><th>الشكل</th><th></th></tr></thead><tbody>
-      ${S.medicines.map(m => `<tr><td>${esc(m.brand_name)}</td><td>${esc(m.generic_name)}</td><td>${esc(m.strength || '')}</td><td>${esc(m.dosage_form || '')}</td>
-      <td><button class="btn btn-ghost btn-sm" data-off="${m.id}">إخفاء</button></td></tr>`).join('')}
+    <div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>الدواء</th><th>المادة الفعالة</th><th>التركيز</th><th>الشكل</th><th>للمرضى</th><th></th></tr></thead><tbody>
+      ${S.medicines.map(m => `<tr>
+        <td>${esc(m.brand_name)}</td><td>${esc(m.generic_name)}</td><td>${esc(m.strength || '')}</td><td>${esc(m.dosage_form || '')}</td>
+        <td>${m.is_active && m.is_visible !== false ? '<span class="pill green">ظاهر</span>' : '<span class="pill gray">مخفي</span>'}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-ghost btn-sm" data-medit="${m.id}">تعديل</button>
+          <button class="btn btn-ghost btn-sm" data-mvis="${m.id}" data-on="${m.is_active && m.is_visible !== false ? '1' : '0'}">${m.is_active && m.is_visible !== false ? 'إخفاء' : 'إظهار'}</button>
+        </td></tr>`).join('')}
     </tbody></table></div>`;
+    let editingMed = null;
+    const resetMed = () => { editingMed = null; $('#mB').value = ''; $('#mG').value = ''; $('#mS').value = ''; $('#mF').value = ''; $('#mAdd').textContent = 'إضافة دواء'; $('#medFormTitle').textContent = 'إضافة دواء'; $('#mCancel').classList.add('hidden'); };
     $('#mAdd').onclick = async () => {
       const b = $('#mB').value.trim(), g = $('#mG').value.trim();
       if (!b || !g) { toast('اكتب الاسم التجاري والمادة الفعالة'); return; }
-      const { error } = await sb.from('medicines').insert({ brand_name: b, generic_name: g, strength: $('#mS').value.trim() || null, dosage_form: $('#mF').value.trim() || null });
-      if (error) { toast('خطأ: ' + error.message); return; }
-      await loadCore(); toast('اتضاف الدواء'); viewAdmin(view, { tab: 'medicines' });
+      const payload = { brand_name: b, generic_name: g, strength: $('#mS').value.trim() || null, dosage_form: $('#mF').value.trim() || null };
+      const res = editingMed ? await sb.from('medicines').update(payload).eq('id', editingMed) : await sb.from('medicines').insert(payload);
+      if (res.error) { toast('خطأ: ' + res.error.message); return; }
+      await loadCore(); toast(editingMed ? 'اتحفظ التعديل' : 'اتضاف الدواء'); viewAdmin(view, { tab: 'medicines' });
     };
-    $$('[data-off]').forEach(b => b.onclick = async () => { await sb.from('medicines').update({ is_active: false }).eq('id', b.dataset.off); await loadCore(); toast('اتخفى'); viewAdmin(view, { tab: 'medicines' }); });
+    $('#mCancel').onclick = resetMed;
+    $$('[data-medit]').forEach(b => b.onclick = () => {
+      const m = S.medicines.find(x => x.id === b.dataset.medit); if (!m) return;
+      editingMed = m.id;
+      $('#mB').value = m.brand_name; $('#mG').value = m.generic_name; $('#mS').value = m.strength || ''; $('#mF').value = m.dosage_form || '';
+      $('#mAdd').textContent = 'حفظ التعديل'; $('#medFormTitle').textContent = 'تعديل دواء'; $('#mCancel').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    $$('[data-mvis]').forEach(b => b.onclick = async () => {
+      const on = b.dataset.on === '1';
+      const { error } = await sb.from('medicines').update({ is_active: !on, is_visible: !on }).eq('id', b.dataset.mvis);
+      if (error) { toast('خطأ: ' + error.message); return; }
+      await loadCore(); toast(on ? 'اتخفى عن المرضى' : 'بقى ظاهر'); viewAdmin(view, { tab: 'medicines' });
+    });
   }
+
+  if (tab === 'locations') {
+    body.innerHTML = `<div class="card">
+      <div class="section-head"><h2 style="font-size:16px" id="locFormTitle">إضافة مكان</h2></div>
+      <div class="form-row two">
+        <div><label class="lbl">اسم المكان</label><input class="input" id="lN" placeholder="مثال: مستشفى الأورام الجامعي"></div>
+        <div><label class="lbl">نوع الجهة</label><select class="input" id="lT">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div><label class="lbl">جهة الصرف</label><select class="input" id="lC">${CHANNELS.map(c => `<option value="${c.k}">${c.label}</option>`).join('')}</select></div>
+        <div><label class="lbl">المحافظة</label><select class="input" id="lG">${GOVS.map(g => `<option ${g === 'الإسكندرية' ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
+        <div><label class="lbl">المنطقة</label><input class="input" id="lA" placeholder="مثال: سموحة"></div>
+        <div><label class="lbl">حالة التوثيق</label><select class="input" id="lV"><option value="unverified">غير موثّق</option><option value="verified">موثّق</option></select></div>
+      </div>
+      <label class="lbl" style="margin-top:12px">العنوان التفصيلي اللي المريض يشوفه</label>
+      <textarea class="input" id="lD" placeholder="مثال: مستشفى الإسكندرية الجامعي — صيدلية الأمراض النادرة على نفقة الدولة، الدور الأرضي، داخل مبنى الباطنة" style="min-height:70px"></textarea>
+      <div class="help">اكتب الدور والمبنى واسم الصيدلية جوه المستشفى، عشان المريض يلاقي المكان بسرعة.</div>
+      <div class="res-actions" style="margin-top:12px">
+        <button class="btn btn-primary btn-sm" id="lAdd">إضافة مكان</button>
+        <button class="btn btn-ghost btn-sm hidden" id="lCancel">إلغاء التعديل</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>المكان</th><th>جهة الصرف</th><th>المحافظة</th><th>العنوان التفصيلي</th><th>للمرضى</th><th></th></tr></thead><tbody>
+      ${S.locations.map(l => `<tr>
+        <td>${esc(l.official_name)}<div style="font-size:12px;color:var(--muted)">${esc(TYPES[l.location_type] || '')} · ${esc(l.area || '')}</div></td>
+        <td>${esc((CHANNELS.find(c => c.k === (l.channel || 'gov')) || {}).label || '')}</td>
+        <td>${esc(l.governorate)}</td>
+        <td style="max-width:260px;font-size:13px;color:var(--muted)">${esc(l.address_detail || '—')}</td>
+        <td>${l.is_visible === false ? '<span class="pill gray">مخفي</span>' : '<span class="pill green">ظاهر</span>'}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-ghost btn-sm" data-ledit="${l.id}">تعديل</button>
+          <button class="btn btn-ghost btn-sm" data-lvis="${l.id}" data-on="${l.is_visible === false ? '0' : '1'}">${l.is_visible === false ? 'إظهار' : 'إخفاء'}</button>
+        </td></tr>`).join('')}
+    </tbody></table></div>`;
+    let editingLoc = null;
+    const resetLoc = () => {
+      editingLoc = null;
+      ['lN', 'lA', 'lD'].forEach(id => $('#' + id).value = '');
+      $('#lAdd').textContent = 'إضافة مكان'; $('#locFormTitle').textContent = 'إضافة مكان'; $('#lCancel').classList.add('hidden');
+    };
+    $('#lAdd').onclick = async () => {
+      const n = $('#lN').value.trim(); if (!n) { toast('اكتب اسم المكان'); return; }
+      const payload = {
+        official_name: n, governorate: $('#lG').value, area: $('#lA').value.trim() || null, city: $('#lA').value.trim() || null,
+        location_type: $('#lT').value, channel: $('#lC').value, address_detail: $('#lD').value.trim() || null,
+        verification_status: $('#lV').value
+      };
+      const res = editingLoc ? await sb.from('locations').update(payload).eq('id', editingLoc) : await sb.from('locations').insert(payload);
+      if (res.error) { toast('خطأ: ' + res.error.message); return; }
+      await loadCore(); toast(editingLoc ? 'اتحفظ التعديل' : 'اتضاف المكان'); viewAdmin(view, { tab: 'locations' });
+    };
+    $('#lCancel').onclick = resetLoc;
+    $$('[data-ledit]').forEach(b => b.onclick = () => {
+      const l = S.locations.find(x => x.id === b.dataset.ledit); if (!l) return;
+      editingLoc = l.id;
+      $('#lN').value = l.official_name; $('#lT').value = l.location_type || 'other'; $('#lC').value = l.channel || 'gov';
+      $('#lG').value = l.governorate; $('#lA').value = l.area || ''; $('#lV').value = l.verification_status || 'unverified'; $('#lD').value = l.address_detail || '';
+      $('#lAdd').textContent = 'حفظ التعديل'; $('#locFormTitle').textContent = 'تعديل مكان'; $('#lCancel').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    $$('[data-lvis]').forEach(b => b.onclick = async () => {
+      const on = b.dataset.on === '1';
+      const { error } = await sb.from('locations').update({ is_visible: !on }).eq('id', b.dataset.lvis);
+      if (error) { toast('خطأ: ' + error.message); return; }
+      await loadCore(); toast(on ? 'اتخفى عن المرضى' : 'بقى ظاهر'); viewAdmin(view, { tab: 'locations' });
+    });
+  }
+
   if (tab === 'photos') {
     const { data } = await sb.from('photo_requests').select('*').order('created_at', { ascending: false }).limit(60);
     const rows = data || [];
+    const bubble = m => `<div class="bubble ${m.by === 'team' ? 'team' : 'patient'}"><span class="who">${m.by === 'team' ? 'الفريق' : 'المريض'} · ${esc(dateFmt(m.at))}</span>${esc(m.body)}</div>`;
     body.innerHTML = `<div class="card">
-      <p style="color:var(--muted);font-size:14px">كل طلب جايب صورة علبة. اكتب الرد وابعته، والصورة بتتمسح أوتوماتيك بعد الرد. المريض بيشوف الرد بكود الطلب.</p>
-      <table class="tbl" style="margin-top:12px"><thead><tr><th>الكود</th><th>الوقت</th><th>ملاحظة المريض</th><th>الصورة</th><th>الرد</th></tr></thead><tbody>
-      ${rows.length ? rows.map(r => `<tr>
-        <td><b style="letter-spacing:1px">${esc(r.code)}</b><div style="font-size:12px;color:var(--muted)">${r.status === 'answered' ? 'تم الرد' : 'جديد'}</div></td>
+      <p style="color:var(--muted);font-size:14px">كل طلب جايب صورة علبة. اكتب الرد وابعته، والصورة بتتمسح أوتوماتيك بعد الرد. المريض بيشوف الرد بكود الطلب ويقدر يرد عليك تاني.</p>
+      <table class="tbl" style="margin-top:12px"><thead><tr><th>الكود</th><th>الوقت</th><th>ملاحظة المريض</th><th>الصورة</th><th>المحادثة والرد</th></tr></thead><tbody>
+      ${rows.length ? rows.map(r => {
+        const th = Array.isArray(r.thread) ? r.thread : [];
+        return `<tr>
+        <td><b style="letter-spacing:1px">${esc(r.code)}</b><div style="font-size:12px;color:var(--muted)">${r.status === 'followup' ? 'رسالة جديدة' : r.status === 'answered' ? 'تم الرد' : 'جديد'}</div></td>
         <td style="white-space:nowrap">${esc(timeAgo(r.created_at))}</td>
-        <td>${esc(r.note || '—')}</td>
+        <td style="max-width:180px">${esc(r.note || '—')}</td>
         <td>${r.photo_deleted || !r.photo_path ? '<span class="pill gray">اتمسحت</span>' : `<button class="btn btn-ghost btn-sm" data-photo="${esc(r.photo_path)}">اعرض الصورة</button>`}</td>
-        <td style="min-width:220px">${r.status === 'answered'
-          ? `<div style="font-size:14px;white-space:pre-wrap">${esc(r.reply || '')}</div><div style="font-size:12px;color:var(--muted)">${esc(dateFmt(r.replied_at))}</div>`
-          : `<textarea class="input" id="rep-${r.id}" maxlength="600" placeholder="اكتب الرد للمريض" style="min-height:70px"></textarea><button class="btn btn-primary btn-sm" data-rep="${r.id}" style="margin-top:8px">ابعت الرد وامسح الصورة</button>`}</td>
-      </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted)">مفيش طلبات صور لسه</td></tr>'}
+        <td style="min-width:260px">
+          ${r.reply ? `<div style="font-size:14px;white-space:pre-wrap">${esc(r.reply)}</div><div style="font-size:12px;color:var(--muted)">${esc(dateFmt(r.replied_at))}</div>` : ''}
+          ${th.length ? `<div class="thread">${th.map(bubble).join('')}</div>` : ''}
+          <textarea class="input" id="rep-${r.id}" maxlength="600" placeholder="اكتب الرد للمريض" style="min-height:64px;margin-top:8px"></textarea>
+          <button class="btn btn-primary btn-sm" data-rep="${r.id}" style="margin-top:8px">ابعت الرد${r.photo_path && !r.photo_deleted ? ' وامسح الصورة' : ''}</button>
+        </td>
+      </tr>`; }).join('') : '<tr><td colspan="5" style="color:var(--muted)">مفيش طلبات صور لسه</td></tr>'}
       </tbody></table></div>`;
     $$('[data-photo]').forEach(b => b.onclick = async () => {
       b.disabled = true;
@@ -1106,10 +1068,12 @@ async function viewAdmin(view, q) {
       if (!txt) { toast('اكتب الرد الأول'); return; }
       b.disabled = true;
       const row = rows.find(x => x.id === id);
-      const { error } = await sb.from('photo_requests').update({ reply: txt, status: 'answered', replied_at: new Date().toISOString(), photo_deleted: true }).eq('id', id);
+      const th = Array.isArray(row && row.thread) ? row.thread.slice() : [];
+      th.push({ by: 'team', body: txt, at: new Date().toISOString() });
+      const { error } = await sb.from('photo_requests').update({ reply: txt, status: 'answered', replied_at: new Date().toISOString(), photo_deleted: true, thread: th }).eq('id', id);
       if (error) { toast('حصل خطأ: ' + error.message); b.disabled = false; return; }
       let note = 'اتبعث الرد';
-      if (row && row.photo_path) {
+      if (row && row.photo_path && !row.photo_deleted) {
         const del = await sb.storage.from('request-photos').remove([row.photo_path]);
         if (del.error) note = 'اتبعث الرد بس الصورة مش اتمسحت';
       }
@@ -1117,35 +1081,56 @@ async function viewAdmin(view, q) {
       viewAdmin(view, { tab: 'photos' });
     });
   }
-  if (tab === 'locations') {
+
+  if (tab === 'settings') {
+    const on = k => S.settings[k] ? 'checked' : '';
     body.innerHTML = `<div class="card">
-      <div class="form-row two">
-        <div><label class="lbl">اسم المكان</label><input class="input" id="lN" placeholder="اسم المستشفى / الجهة"></div>
-        <div><label class="lbl">المحافظة</label><select class="input" id="lG">${GOVS.map(g => `<option>${g}</option>`).join('')}</select></div>
-        <div><label class="lbl">المنطقة</label><input class="input" id="lA" placeholder="مثال: سموحة"></div>
-        <div><label class="lbl">النوع</label><select class="input" id="lT">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div class="section-head"><h2 style="font-size:16px">اللي ظاهر للمرضى</h2></div>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="stScan" ${on('showScan')} style="width:18px;height:18px"> البحث بالصورة (صوّر العلبة)</label>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="stReq" ${on('showRequests')} style="width:18px;height:18px"> طلبات الصور والرد بالكود</label>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="stCon" ${on('showContribute')} style="width:18px;height:18px"> إضافة معلومة من المرضى والصيادلة</label>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="stAuto" ${on('autoApprove')} style="width:18px;height:18px"> نشر البلاغات الجديدة أوتوماتيك من غير مراجعة</label>
+      <div class="help">لو مقفول، كل بلاغ جديد بيستنى موافقتك من «بلاغات ومراجعة» قبل ما يظهر للمرضى.</div>
+      <div class="form-row two" style="margin-top:16px">
+        <div><label class="lbl">مدة «متوفر» بالساعات</label><input class="input" id="stConfirm" type="number" min="1" max="168" value="${S.settings.confirm}"></div>
+        <div><label class="lbl">مدة انتهاء البلاغ بالساعات</label><input class="input" id="stExpire" type="number" min="1" max="336" value="${S.settings.expire}"></div>
       </div>
-      <button class="btn btn-primary btn-sm" id="lAdd" style="margin-top:14px">إضافة مكان</button>
-    </div>
-    <div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>المكان</th><th>المحافظة</th><th>النوع</th><th>التوثيق</th><th></th></tr></thead><tbody>
-      ${S.locations.map(l => `<tr><td>${esc(l.official_name)}<div style="font-size:12px;color:var(--muted)">${esc(l.area || '')}</div></td><td>${esc(l.governorate)}</td><td>${esc(TYPES[l.location_type] || '')}</td>
-      <td><span class="pill ${l.verification_status === 'verified' ? 'green' : 'gray'}">${l.verification_status === 'verified' ? 'موثّق' : 'غير موثّق'}</span></td>
-      <td><button class="btn btn-ghost btn-sm" data-vt="${l.id}" data-vs="${l.verification_status}">${l.verification_status === 'verified' ? 'إلغاء التوثيق' : 'توثيق'}</button></td></tr>`).join('')}
-    </tbody></table></div>`;
-    $('#lAdd').onclick = async () => {
-      const n = $('#lN').value.trim(); if (!n) { toast('اكتب اسم المكان'); return; }
-      const { error } = await sb.from('locations').insert({ official_name: n, governorate: $('#lG').value, area: $('#lA').value.trim() || null, city: $('#lA').value.trim() || null, location_type: $('#lT').value, verification_status: 'verified' });
-      if (error) { toast('خطأ: ' + error.message); return; }
-      await loadCore(); toast('اتضاف المكان'); viewAdmin(view, { tab: 'locations' });
+      <label class="lbl" style="margin-top:14px">رسالة تظهر للمرضى في أول الصفحة (اختياري)</label>
+      <textarea class="input" id="stNotice" maxlength="240" style="min-height:70px">${esc(S.settings.siteNotice || '')}</textarea>
+      <div class="res-actions" style="margin-top:14px"><button class="btn btn-primary btn-sm" id="stSave">حفظ الإعدادات</button></div>
+    </div>`;
+    $('#stSave').onclick = async () => {
+      const pairs = [
+        ['show_scan', $('#stScan').checked ? '1' : '0'],
+        ['show_requests', $('#stReq').checked ? '1' : '0'],
+        ['show_contribute', $('#stCon').checked ? '1' : '0'],
+        ['auto_approve', $('#stAuto').checked ? '1' : '0'],
+        ['confirm_hours', String(Number($('#stConfirm').value) || 24)],
+        ['expire_hours', String(Number($('#stExpire').value) || 48)],
+        ['site_notice', $('#stNotice').value.trim()]
+      ];
+      for (const [k, v] of pairs) {
+        const { error } = await sb.from('settings').upsert({ key: k, value: v });
+        if (error) { toast('خطأ: ' + error.message); return; }
+      }
+      await loadCore(); toast('اتحفظت الإعدادات'); viewAdmin(view, { tab: 'settings' });
     };
-    $$('[data-vt]').forEach(b => b.onclick = async () => {
-      const next = b.dataset.vs === 'verified' ? 'unverified' : 'verified';
-      await sb.from('locations').update({ verification_status: next }).eq('id', b.dataset.vt);
-      await loadCore(); viewAdmin(view, { tab: 'locations' });
-    });
+  }
+
+  if (tab === 'contributors') {
+    const { data } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+    body.innerHTML = `<div class="card"><table class="tbl"><thead><tr><th>الإيميل</th><th>الدور</th><th>الحالة</th><th>المكان</th><th></th></tr></thead><tbody>
+      ${(data || []).length ? (data || []).map(p => `<tr>
+        <td>${esc(p.email || '—')}</td><td>${esc(p.role === 'admin' ? 'أدمن' : 'مساهم')}</td>
+        <td><span class="pill ${p.approval_status === 'approved' ? 'green' : p.approval_status === 'suspended' ? 'red' : 'orange'}">${p.approval_status === 'approved' ? 'موثّق' : p.approval_status === 'suspended' ? 'موقوف' : 'مستني'}</span></td>
+        <td>${esc((locById(p.affiliated_location_id) || {}).official_name || '—')}</td>
+        <td style="white-space:nowrap">${p.approval_status !== 'approved' ? `<button class="btn btn-primary btn-sm" data-appr="${p.id}">موافقة</button>` : ''} ${p.approval_status !== 'suspended' && p.role !== 'admin' ? `<button class="btn btn-ghost btn-sm" data-susp="${p.id}">إيقاف</button>` : ''}</td>
+      </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted)">مفيش مساهمين</td></tr>'}
+    </tbody></table></div>`;
+    $$('[data-appr]').forEach(b => b.onclick = async () => { await sb.from('profiles').update({ approval_status: 'approved' }).eq('id', b.dataset.appr); toast('تمت الموافقة'); viewAdmin(view, { tab: 'contributors' }); });
+    $$('[data-susp]').forEach(b => b.onclick = async () => { await sb.from('profiles').update({ approval_status: 'suspended' }).eq('id', b.dataset.susp); toast('تم الإيقاف'); viewAdmin(view, { tab: 'contributors' }); });
   }
 }
-
 
 /* ============ photo search ============ */
 function normAr(x) {
@@ -1204,32 +1189,33 @@ function loadTesseract() {
   });
 }
 function viewScan(view, q) {
-  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:760px">
-    <a href="#/search" style="font-size:14px;font-weight:600">→ البحث بالاسم</a>
-    <h1 style="font-size:24px;margin-top:10px">دوّر على الدواء بصورة</h1>
-    <p style="color:var(--muted);margin-top:6px">صوّر علبة الدواء أو الروشتة، وإحنا بنقرا الاسم وبنقترح الأدوية المطابقة. إنت اللي بتأكد الاختيار قبل أي نتيجة.</p>
+  view.innerHTML = `<div class="wrap" style="padding-top:16px;max-width:720px">
+    <a href="#/" style="font-size:14px;font-weight:600">→ الرئيسية</a>
+    <h1 style="font-size:24px;margin-top:10px">صوّر علبة الدوا</h1>
+    <p style="color:var(--muted);margin-top:6px">صوّر العلبة، وإحنا نقرا الاسم ونقترح الأدوية المطابقة. إنت اللي تأكد الاختيار قبل أي نتيجة.</p>
     <div class="card" style="margin-top:16px">
       <input type="file" id="scanFile" accept="image/*" capture="environment" style="display:none">
-      <button class="btn btn-primary btn-block" id="scanPick">اختار صورة أو صوّر</button>
+      <input type="file" id="scanGal" accept="image/*" style="display:none">
+      <button class="btn btn-primary btn-block cam" id="scanPick">📷 افتح الكاميرا وصوّر العلبة</button>
+      <button class="btn btn-ghost btn-block" id="scanPickGal" style="margin-top:8px">اختار صورة من المعرض</button>
       <div id="scanPrev" class="hidden" style="margin-top:14px;text-align:center">
-        <img id="scanImg" alt="صورة الدواء" style="max-width:100%;max-height:280px;border-radius:14px;border:1px solid var(--line)">
+        <img id="scanImg" alt="صورة الدواء" style="max-width:100%;max-height:240px;border-radius:14px;border:1px solid var(--line)">
       </div>
-      <button class="btn btn-navy btn-block hidden" id="scanRun" style="margin-top:14px">اقرا الاسم من الصورة</button>
       <div id="scanProg" class="help hidden" style="margin-top:10px"></div>
       <div class="err hidden" id="scanErr"></div>
     </div>
     <div id="scanRes" class="section"></div>
     <div class="card" style="margin-top:16px">
       <h2 style="font-size:18px">مش لاقي الدوا؟ ابعت الصورة للفريق</h2>
-      <p style="color:var(--muted);font-size:14.5px;margin-top:6px">فريق الموقع بيراجع صورة علبة الدوا ويرد عليك بالمتوفر. من غير اسم ولا رقم: الرد بيوصلك بكود طلب.</p>
-      <input type="file" id="reqFile" accept="image/*" capture="environment" style="display:none">
-      <button class="btn btn-ghost btn-block" id="reqPick" style="margin-top:12px">اختار صورة العلبة</button>
-      <div id="reqPrev" class="hidden" style="margin-top:12px;text-align:center"><img id="reqImg" alt="" style="max-width:100%;max-height:220px;border-radius:14px;border:1px solid var(--line)"></div>
+      <p style="color:var(--muted);font-size:14.5px;margin-top:6px">فريق الموقع بيراجع صورة العلبة ويرد عليك بالمتوفر. من غير اسم ولا رقم: الرد بيوصلك بكود طلب، وتقدر ترد على الفريق بنفس الكود.</p>
       <label class="lbl" style="margin-top:12px">ملاحظة للفريق (اختياري)</label>
       <textarea class="input" id="reqNote" maxlength="160" placeholder="مثال: محتاج التركيز 400 مجم"></textarea>
+      <input type="file" id="reqFile" accept="image/*" capture="environment" style="display:none">
+      <input type="file" id="reqGal" accept="image/*" style="display:none">
+      <button class="btn btn-primary btn-block cam" id="reqPick" style="margin-top:12px">📷 صوّر العلبة وابعتها</button>
+      <button class="btn btn-ghost btn-block" id="reqPickGal" style="margin-top:8px">اختار صورة من المعرض</button>
       <div class="help">صورة العلبة بس. متحطش روشتة أو أي بيانات شخصية.</div>
       <div class="err hidden" id="reqErr"></div>
-      <button class="btn btn-primary btn-block hidden" id="reqSend" style="margin-top:12px">ابعت الصورة للفريق</button>
       <div id="reqOut" class="section"></div>
     </div>
     <div class="section">
@@ -1239,21 +1225,23 @@ function viewScan(view, q) {
       </div>
     </div>
   </div>${footerHTML()}`;
-  let file = null;
-  const inp = $('#scanFile'), prev = $('#scanPrev'), runBtn = $('#scanRun'), prog = $('#scanProg'), err = $('#scanErr'), res = $('#scanRes');
+
+  const inp = $('#scanFile'), gal = $('#scanGal'), prev = $('#scanPrev'), prog = $('#scanProg'), err = $('#scanErr'), res = $('#scanRes');
   $('#scanPick').onclick = () => inp.click();
-  inp.onchange = () => {
-    err.classList.add('hidden'); res.innerHTML = '';
-    file = inp.files && inp.files[0];
+  $('#scanPickGal').onclick = () => gal.click();
+  const readImage = file => {
+    err.classList.add('hidden'); res.innerHTML = ''; prog.classList.add('hidden');
     if (!file) return;
     if (!/^image\//.test(file.type)) { err.textContent = 'اختار صورة (JPG أو PNG).'; err.classList.remove('hidden'); return; }
     if (file.size > 12 * 1024 * 1024) { err.textContent = 'الصورة كبيرة أوي، جرب صورة أصغر.'; err.classList.remove('hidden'); return; }
     $('#scanImg').src = URL.createObjectURL(file);
-    prev.classList.remove('hidden'); runBtn.classList.remove('hidden');
+    prev.classList.remove('hidden');
+    runOCR(file);
   };
-  runBtn.onclick = async () => {
-    if (!file) return;
-    err.classList.add('hidden'); res.innerHTML = ''; runBtn.disabled = true;
+  inp.onchange = () => readImage(inp.files && inp.files[0]);
+  gal.onchange = () => readImage(gal.files && gal.files[0]);
+
+  const runOCR = async file => {
     prog.classList.remove('hidden'); prog.textContent = 'بنجهّز قارئ الصور...';
     try {
       await loadTesseract();
@@ -1269,58 +1257,53 @@ function viewScan(view, q) {
       const txtBlock = text.trim() ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">النص اللي اتقرا من الصورة</summary><div style="font-size:13px;color:var(--muted);margin-top:6px;white-space:pre-wrap">${esc(text.trim().slice(0, 400))}</div></details>` : '';
       if (!hits.length) {
         res.innerHTML = `<div class="card empty"><h3>مقدرناش نطابق دواء من الصورة</h3>
-          <p>جرّب صورة أوضح للاسم، أو اكتب الاسم بنفسك.</p>
-          <div class="res-actions" style="justify-content:center"><a class="btn btn-primary btn-sm" href="#/search">اكتب اسم الدواء</a><a class="btn btn-ghost btn-sm" href="#/suggest">اقترح إضافة الدواء</a></div>${txtBlock}</div>`;
+          <p>جرّب صورة أوضح للاسم، أو ابعت الصورة للفريق تحت وهنرد عليك بالمتوفر.</p>${txtBlock}</div>`;
       } else {
         res.innerHTML = `<div class="section-head"><h2>أقرب أدوية للصورة</h2></div>
-          <div class="grid">${hits.map(h => `<a class="res-card" href="#/results?${qs({ med: h.m.id, gov: S.govFilter })}" style="color:inherit;display:block">
+          <div class="grid">${hits.map(h => `<a class="res-card" href="#/med/${h.m.id}" style="color:inherit;display:block">
             <div class="res-top"><div style="flex:1"><div class="res-title">${esc(h.m.brand_name)} ${esc(h.m.strength || '')}</div><div class="res-sub">${esc(h.m.generic_name)} · ${esc(h.m.dosage_form || '')}</div></div><span class="pill navy">${esc(h.m.strength || '')}</span></div>
           </a>`).join('')}</div>
-          <div class="help" style="margin-top:10px">لو الدواء مش من اللي فوق، <a href="#/search">اكتب الاسم بنفسك</a>.</div>${txtBlock}`;
+          <div class="help" style="margin-top:10px">لو الدواء مش من اللي فوق، ابعت الصورة للفريق تحت.</div>${txtBlock}`;
       }
     } catch (e) {
       prog.classList.add('hidden');
-      err.textContent = 'مقدرناش نقرا الصورة: ' + (e && e.message ? e.message : 'حصل خطأ') + '. جرّب تاني أو اكتب الاسم.';
+      err.textContent = 'مقدرناش نقرا الصورة: ' + (e && e.message ? e.message : 'حصل خطأ') + '. جرّب تاني أو ابعت الصورة للفريق.';
       err.classList.remove('hidden');
     }
-    runBtn.disabled = false;
   };
 
-  let reqFileSel = null;
-  const rInp = $('#reqFile'), rPrev = $('#reqPrev'), rSend = $('#reqSend'), rErr = $('#reqErr'), rOut = $('#reqOut');
+  const rInp = $('#reqFile'), rGal = $('#reqGal'), rErr = $('#reqErr'), rOut = $('#reqOut');
   $('#reqPick').onclick = () => rInp.click();
-  rInp.onchange = () => {
+  $('#reqPickGal').onclick = () => rGal.click();
+  const sendReq = async file => {
     rErr.classList.add('hidden'); rOut.innerHTML = '';
-    reqFileSel = rInp.files && rInp.files[0];
-    if (!reqFileSel) return;
-    if (!/^image\//.test(reqFileSel.type)) { rErr.textContent = 'اختار صورة (JPG أو PNG).'; rErr.classList.remove('hidden'); return; }
-    if (reqFileSel.size > 8 * 1024 * 1024) { rErr.textContent = 'الصورة كبيرة أوي، الحد ٨ ميجا.'; rErr.classList.remove('hidden'); return; }
-    $('#reqImg').src = URL.createObjectURL(reqFileSel);
-    rPrev.classList.remove('hidden'); rSend.classList.remove('hidden');
-  };
-  rSend.onclick = async () => {
-    if (!reqFileSel) return;
-    rErr.classList.add('hidden'); rSend.disabled = true; rSend.textContent = 'بيتبعت...';
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { rErr.textContent = 'اختار صورة (JPG أو PNG).'; rErr.classList.remove('hidden'); return; }
+    if (file.size > 8 * 1024 * 1024) { rErr.textContent = 'الصورة كبيرة أوي، الحد ٨ ميجا.'; rErr.classList.remove('hidden'); return; }
+    rOut.innerHTML = `<div class="card"><div class="loading"><div><div class="spin"></div>بنبعت الصورة للفريق...</div></div></div>`;
     try {
-      const code = await submitPhotoRequest(reqFileSel, $('#reqNote').value.trim());
+      const code = await submitPhotoRequest(file, $('#reqNote').value.trim());
+      try { localStorage.setItem('dawak_code', code); } catch (e) {}
       rOut.innerHTML = `<div class="card" style="text-align:center;border-color:#CFE8E6">
         <p style="font-size:14px;color:var(--muted)">كود طلبك</p>
         <div style="font-size:30px;font-weight:800;letter-spacing:3px;color:var(--navy);margin:6px 0">${esc(code)}</div>
-        <p style="font-size:14px;color:var(--muted)">احتفظ بالكود ده. الرد هيوصلك عليه من غير اسم ولا رقم، والصورة بتتمسح بعد الرد.</p>
+        <p style="font-size:14px;color:var(--muted)">احتفظ بالكود. الرد هيوصلك عليه من غير اسم ولا رقم، والصورة بتتمسح بعد الرد.</p>
         <div class="res-actions" style="justify-content:center;margin-top:12px">
           <a class="btn btn-primary btn-sm" href="#/request?code=${encodeURIComponent(code)}">افتح طلبي</a>
           <button class="btn btn-ghost btn-sm" id="reqCopy" data-code="${esc(code)}">انسخ الكود</button>
         </div></div>`;
-      rPrev.classList.add('hidden'); rSend.classList.add('hidden'); rSend.textContent = 'ابعت الصورة للفريق';
-      $('#reqNote').value = ''; rInp.value = ''; reqFileSel = null;
+      $('#reqNote').value = '';
       const cp = $('#reqCopy');
       if (cp) cp.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.code); toast('اتنسخ الكود'); };
     } catch (e) {
       rErr.textContent = 'مش عارفين نبعت الصورة: ' + (e && e.message ? e.message : 'حصل خطأ') + '. جرب تاني.';
       rErr.classList.remove('hidden');
+      rOut.innerHTML = '';
     }
-    rSend.disabled = false; rSend.textContent = 'ابعت الصورة للفريق';
+    rInp.value = ''; rGal.value = '';
   };
+  rInp.onchange = () => sendReq(rInp.files && rInp.files[0]);
+  rGal.onchange = () => sendReq(rGal.files && rGal.files[0]);
 }
 
 /* ============ photo requests ============ */
@@ -1346,18 +1329,24 @@ async function submitPhotoRequest(file, note) {
   throw new Error((lastErr && lastErr.message) || 'حصل خطأ');
 }
 async function viewRequest(view, q) {
-  view.innerHTML = `<div class="wrap" style="padding-top:22px;max-width:560px">
-    <a href="#/scan" style="font-size:14px;font-weight:600">→ البحث بالصورة</a>
-    <h1 style="font-size:24px;margin-top:10px">طلب بالكود</h1>
-    <p style="color:var(--muted);margin-top:6px">اكتب الكود اللي أخدته لما بعتت صورة العلبة.</p>
+  let saved = '';
+  try { saved = localStorage.getItem('dawak_code') || ''; } catch (e) {}
+  const startCode = (q && q.code) || saved;
+  view.innerHTML = `<div class="wrap" style="padding-top:16px;max-width:560px">
+    <a href="#/" style="font-size:14px;font-weight:600">→ الرئيسية</a>
+    <h1 style="font-size:24px;margin-top:10px">طلبك بالكود</h1>
+    <p style="color:var(--muted);margin-top:6px">اكتب الكود اللي أخدته لما بعتت صورة العلبة، وشوف رد الفريق.</p>
     <div class="card" style="margin-top:16px">
       <label class="lbl">كود الطلب</label>
-      <input class="input" id="reqCode" value="${esc(q.code || '')}" placeholder="مثال: K7P4QM" style="text-transform:uppercase;letter-spacing:2px;font-weight:700">
+      <input class="input" id="reqCode" value="${esc(startCode)}" placeholder="مثال: K7P4QM" style="text-transform:uppercase;letter-spacing:2px;font-weight:700">
       <div class="err hidden" id="reqCodeErr"></div>
       <button class="btn btn-primary btn-block" id="reqLook" style="margin-top:12px">اعرض طلبي</button>
     </div>
     <div id="reqView" class="section"></div>
   </div>${footerHTML()}`;
+
+  const bubble = m => `<div class="bubble ${m.by === 'team' ? 'team' : 'patient'}"><span class="who">${m.by === 'team' ? 'فريق الموقع' : 'إنت'} · ${esc(dateFmt(m.at))}</span>${esc(m.body)}</div>`;
+
   const show = async () => {
     const code = $('#reqCode').value.trim().toUpperCase();
     const err = $('#reqCodeErr'), box = $('#reqView');
@@ -1372,25 +1361,44 @@ async function viewRequest(view, q) {
       box.innerHTML = `<div class="card empty"><h3>مفيش طلب بالكود ده</h3><p>اتأكد من الكود، أو ابعت صورة جديدة.</p><a class="btn btn-ghost btn-sm" href="#/scan">ابعت صورة</a></div>`;
       return;
     }
-    if (row.status === 'answered') {
-      box.innerHTML = `<div class="card">
-        <span class="pill green">تم الرد</span>
-        <h2 style="font-size:18px;margin-top:10px">رد فريق الموقع</h2>
-        <p style="margin-top:8px;white-space:pre-wrap">${esc(row.reply || '')}</p>
-        <p style="color:var(--muted);font-size:13px;margin-top:10px">اترد في ${esc(dateFmt(row.replied_at))} · الصورة اتمسحت بعد الرد</p>
-        <div class="res-actions" style="margin-top:12px"><a class="btn btn-primary btn-sm" href="#/search">دوّر على الدوا</a></div>
-      </div>`;
-    } else {
-      box.innerHTML = `<div class="card">
-        <span class="pill orange">تحت المراجعة</span>
-        <h2 style="font-size:18px;margin-top:10px">طلبك وصل للفريق</h2>
-        <p style="color:var(--muted);margin-top:8px">هنراجع الصورة ونرد عليك هنا بنفس الكود. افتح الصفحة دي تاني بعد شوية.</p>
-        <p style="color:var(--muted);font-size:13px;margin-top:10px">اتبعت في ${esc(dateFmt(row.created_at))}</p>
-      </div>`;
-    }
+    try { localStorage.setItem('dawak_code', code); } catch (e) {}
+    const th = Array.isArray(row.thread) ? row.thread : [];
+    const answered = row.status === 'answered' || row.status === 'followup';
+    box.innerHTML = `<div class="card">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="pill ${answered ? 'green' : 'orange'}">${answered ? 'تم الرد' : 'تحت المراجعة'}</span>
+        <span style="font-size:13px;color:var(--muted)">كود ${esc(row.code)} · اتبعت ${esc(dateFmt(row.created_at))}</span>
+      </div>
+      ${row.note ? `<p style="color:var(--muted);font-size:13.5px;margin-top:10px">ملاحظتك: ${esc(row.note)}</p>` : ''}
+      ${answered ? `<h2 style="font-size:18px;margin-top:12px">رد فريق الموقع</h2>
+        <p style="margin-top:8px;white-space:pre-wrap;line-height:1.7">${esc(row.reply || '')}</p>
+        <p style="color:var(--muted);font-size:13px;margin-top:8px">اترد في ${esc(dateFmt(row.replied_at))}${row.photo_deleted ? ' · الصورة اتمسحت بعد الرد' : ''}</p>`
+        : `<h2 style="font-size:18px;margin-top:12px">طلبك وصل للفريق</h2>
+           <p style="color:var(--muted);margin-top:8px">هنراجع الصورة ونرد عليك هنا بنفس الكود. افتح الصفحة دي تاني بعد شوية.</p>`}
+      ${th.length ? `<div class="thread">${th.map(bubble).join('')}</div>` : ''}
+      <label class="lbl" style="margin-top:16px">عايز تضيف حاجة للفريق؟</label>
+      <textarea class="input" id="reqMsg" maxlength="600" placeholder="اكتب رسالتك" style="min-height:64px"></textarea>
+      <div class="err hidden" id="reqMsgErr"></div>
+      <div class="res-actions" style="margin-top:10px">
+        <button class="btn btn-primary btn-sm" id="reqMsgSend">ابعت للفريق</button>
+        <a class="btn btn-ghost btn-sm" href="#/">دوّر على الدوا</a>
+      </div>
+    </div>`;
+    $('#reqMsgSend').onclick = async () => {
+      const body = $('#reqMsg').value.trim();
+      const me = $('#reqMsgErr');
+      me.classList.add('hidden');
+      if (!body) { me.textContent = 'اكتب رسالتك الأول.'; me.classList.remove('hidden'); return; }
+      const b = $('#reqMsgSend'); b.disabled = true;
+      const { data: ok, error: e2 } = await sb.rpc('add_patient_message', { p_code: code, p_body: body });
+      b.disabled = false;
+      if (e2 || !ok) { me.textContent = 'مش عارفين نبعت الرسالة: ' + ((e2 && e2.message) || 'حصل خطأ'); me.classList.remove('hidden'); return; }
+      toast('وصلت للفريق');
+      show();
+    };
   };
   $('#reqLook').onclick = show;
-  if (q.code) show();
+  if (startCode) show();
 }
 
 /* ============ static pages ============ */
@@ -1411,6 +1419,7 @@ function viewPrivacy(view) {
       <h3 style="margin-top:14px;font-size:17px">صور علب الأدوية (طلبات المراجعة):</h3>
       <p style="color:var(--muted)">لو اخترت تبعت صورة علبة دوا لفريق المراجعة، الصورة بتترفع على مساحة خاصة ما بيشوفهاش غير فريق المراجعة، ومفيش حد تاني يقدر يفتحها. الرد بيوصلك بكود طلب من غير اسم ولا رقم ولا إيميل. الصورة بتتمسح أول ما الرد يتبعت، والطلب بيفضل محفوظ بالكود والرد بس.</p>
       <p style="color:var(--muted)">متحطش في الصورة أي حاجة شخصية: صورة العلبة بس، مش الروشتة ولا أي ورقة فيها اسم أو رقم.</p>
+      <p style="color:var(--muted)">لو كتبت رسالة للفريق بعد الرد، الرسالة بتتخزن مع الطلب بنفس الكود، من غير أي بيانات شخصية.</p>
       <h3 style="margin-top:14px;font-size:17px">حسابات المساهمين:</h3>
       <p style="color:var(--muted)">الصيادلة والمندوبين اللي بيسجلوا حساب بيحتاجوا إيميل وكلمة سر بس، والموافقة بتتم من الأدمن. المرضى مش محتاجين حساب.</p>
       <p style="margin-top:14px;color:var(--muted);font-size:14px">ملاحظة: المنصة بتتعامل مع بيانات عامة عن الأماكن، وبتلتزم بمبادئ قانون حماية البيانات الشخصية المصري ١٥١ لسنة ٢٠٢٠ بعدم جمع بيانات أكتر من اللازم.</p>
